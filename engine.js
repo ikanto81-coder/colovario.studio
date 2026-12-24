@@ -21,24 +21,44 @@ function quantize(imageData,width,height,k=12,iterations=10){
  return {labels,palette};
 }
 function components(labels,w,h){
- const n=w*h,seen=new Uint8Array(n),out=[];
- for(let seed=0;seed<n;seed++){if(seen[seed])continue;const color=labels[seed],queue=[seed],pixels=[];seen[seed]=1;let head=0,sx=0,sy=0,minX=w,minY=h,maxX=0,maxY=0;
- while(head<queue.length){const p=queue[head++],x=p%w,y=(p/w)|0;pixels.push(p);sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
- const ns=[x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1];for(const q of ns)if(q>=0&&!seen[q]&&labels[q]===color){seen[q]=1;queue.push(q)}}
- out.push({id:out.length,color,pixels,area:pixels.length,cx:sx/pixels.length,cy:sy/pixels.length,bounds:{minX,minY,maxX,maxY}});
- }return out;
+ const n=w*h,seen=new Uint8Array(n),queue=new Int32Array(n),pixelOrder=new Int32Array(n),out=[];let cursor=0;
+ for(let seed=0;seed<n;seed++){
+  if(seen[seed])continue;
+  const color=labels[seed];let head=0,tail=0,sx=0,sy=0,minX=w,minY=h,maxX=0,maxY=0;
+  seen[seed]=1;queue[tail++]=seed;
+  while(head<tail){
+   const p=queue[head++],x=p%w,y=(p/w)|0;sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+   const ns=[x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1];
+   for(const q of ns)if(q>=0&&!seen[q]&&labels[q]===color){seen[q]=1;queue[tail++]=q}
+  }
+  pixelOrder.set(queue.subarray(0,tail),cursor);
+  const cx=sx/tail,cy=sy/tail;let anchor=queue[0],best=Infinity;
+  for(let i=0;i<tail;i++){const p=queue[i],x=p%w,y=(p/w)|0,d=(x-cx)**2+(y-cy)**2;if(d<best){best=d;anchor=p}}
+  out.push({id:out.length,color,start:cursor,area:tail,cx,cy,anchorX:anchor%w,anchorY:(anchor/w)|0,bounds:{minX,minY,maxX,maxY}});
+  cursor+=tail;
+ }
+ out.pixelOrder=pixelOrder;return out;
 }
 function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
- let merged=0;for(let pass=0;pass<maxPasses;pass++){let changed=false;const regions=components(labels,w,h).sort((a,b)=>a.area-b.area);
- for(const region of regions){if(region.area>=minArea)continue;const border=new Map();for(const p of region.pixels){const x=p%w,y=(p/w)|0;for(const q of [x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1])if(q>=0&&labels[q]!==region.color){const c=labels[q];border.set(c,(border.get(c)||0)+1)}}
- if(!border.size)continue;let target=-1,best=-1;for(const [c,count] of border)if(count>best){best=count;target=c}if(target>=0){for(const p of region.pixels)labels[p]=target;merged++;changed=true}}
- if(!changed)break}
- const finalComponents=components(labels,w,h);return {labels,merged,components:finalComponents,remainingSmall:finalComponents.filter(region=>region.area<minArea).length};
+ let merged=0;
+ for(let pass=0;pass<maxPasses;pass++){
+  let changed=false;const regions=components(labels,w,h),order=regions.pixelOrder;regions.sort((a,b)=>a.area-b.area);
+  for(const region of regions){
+   if(region.area>=minArea)continue;
+   const border=new Map();
+   for(let i=region.start;i<region.start+region.area;i++){const p=order[i],x=p%w,y=(p/w)|0;for(const q of [x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1])if(q>=0&&labels[q]!==region.color){const c=labels[q];border.set(c,(border.get(c)||0)+1)}}
+   if(!border.size)continue;
+   let target=-1,best=-1;for(const [c,count] of border)if(count>best){best=count;target=c}
+   if(target>=0){for(let i=region.start;i<region.start+region.area;i++)labels[order[i]]=target;merged++;changed=true}
+  }
+  if(!changed)break;
+ }
+ const finalComponents=components(labels,w,h);
+ return {labels,merged,components:finalComponents,remainingSmall:finalComponents.filter(region=>region.area<minArea).length};
 }
 function interiorAnchor(region,labels,w,h){
- let best=region.pixels[0],bestD=Infinity;
- for(const p of region.pixels){const x=p%w,y=(p/w)|0,d=(x-region.cx)**2+(y-region.cy)**2;if(d<bestD){bestD=d;best=p}}
- return {x:best%w,y:(best/w)|0,depth:0};
+ if(Number.isFinite(region.anchorX)&&Number.isFinite(region.anchorY))return {x:region.anchorX,y:region.anchorY,depth:0};
+ return {x:Math.round(region.cx||0),y:Math.round(region.cy||0),depth:0};
 }
 function buildCutSvg(labels,w,h,cmW,cmH,strokeMm=.18){
  if(!labels||labels.length!==w*h)throw new Error('Geometri için geçersiz etiket matrisi.');
