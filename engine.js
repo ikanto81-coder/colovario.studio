@@ -14,8 +14,7 @@ function quantize(imageData,width,height,k=12,iterations=10){
  for(let p=0;p<n;p+=sampleStep){const j=p*4;samples.push({lab:rgbToLab(imageData[j],imageData[j+1],imageData[j+2]),rgb:[imageData[j],imageData[j+1],imageData[j+2]]})}
  k=clamp(Math.floor(k),2,48);const centers=[samples[0].lab.slice()];
  while(centers.length<Math.min(k,samples.length)){let best=null,bestD=-1;for(const s of samples){let d=Infinity;for(const c of centers)d=Math.min(d,labDist(s.lab,c));if(d>bestD){bestD=d;best=s.lab}}centers.push(best.slice())}
- let assignments=new Uint8Array(samples.length);
- for(let it=0;it<iterations;it++){const sums=centers.map(()=>[0,0,0,0]);for(let i=0;i<samples.length;i++){let bi=0,bd=Infinity;for(let c=0;c<centers.length;c++){const d=labDist(samples[i].lab,centers[c]);if(d<bd){bd=d;bi=c}}assignments[i]=bi;const s=sums[bi];s[0]+=samples[i].lab[0];s[1]+=samples[i].lab[1];s[2]+=samples[i].lab[2];s[3]++}for(let c=0;c<centers.length;c++)if(sums[c][3])centers[c]=sums[c].slice(0,3).map(v=>v/sums[c][3])}
+ for(let it=0;it<iterations;it++){const sums=centers.map(()=>[0,0,0,0]);for(let i=0;i<samples.length;i++){let bi=0,bd=Infinity;for(let c=0;c<centers.length;c++){const d=labDist(samples[i].lab,centers[c]);if(d<bd){bd=d;bi=c}}const s=sums[bi];s[0]+=samples[i].lab[0];s[1]+=samples[i].lab[1];s[2]+=samples[i].lab[2];s[3]++}for(let c=0;c<centers.length;c++)if(sums[c][3])centers[c]=sums[c].slice(0,3).map(v=>v/sums[c][3])}
  const palette=centers.map(c=>{let best=samples[0],bd=Infinity;for(const s of samples){const d=labDist(s.lab,c);if(d<bd){bd=d;best=s}}return best.rgb.slice()});
  const labels=new Uint8Array(n);for(let p=0;p<n;p++){const j=p*4,lab=rgbToLab(imageData[j],imageData[j+1],imageData[j+2]);let bi=0,bd=Infinity;for(let c=0;c<centers.length;c++){const d=labDist(lab,centers[c]);if(d<bd){bd=d;bi=c}}labels[p]=bi}
  return {labels,palette};
