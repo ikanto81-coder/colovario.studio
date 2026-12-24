@@ -93,16 +93,6 @@ function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7){
  return {drawnLabels,skippedLabels};
 }
 
-function buildHpgl(labels,w,h,cmW,cmH,unitsPerMm=40){
- if(!labels||labels.length!==w*h)throw new Error('Geometri için geçersiz etiket matrisi.');
- cmW=Number(cmW);cmH=Number(cmH);if(!(cmW>0&&cmH>0))throw new Error('Tuval ölçüleri pozitif olmalı.');
- const sx=cmW*10*unitsPerMm/w,sy=cmH*10*unitsPerMm/h,cmd=['IN;','SP1;','PA;'];
- const point=(x,y)=>Math.round(x*sx)+','+Math.round((h-y)*sy);
- for(let y=0;y<=h;y++){let start=null;for(let x=0;x<w;x++){const edge=y===0||y===h||labels[(y-1)*w+x]!==labels[y*w+x];if(edge){if(start===null)start=x}else if(start!==null){cmd.push('PU'+point(start,y)+';PD'+point(x,y)+';');start=null}}if(start!==null)cmd.push('PU'+point(start,y)+';PD'+point(w,y)+';')}
- for(let x=0;x<=w;x++){let start=null;for(let y=0;y<h;y++){const edge=x===0||x===w||labels[y*w+x-1]!==labels[y*w+x];if(edge){if(start===null)start=y}else if(start!==null){cmd.push('PU'+point(x,start)+';PD'+point(x,y)+';');start=null}}if(start!==null)cmd.push('PU'+point(x,start)+';PD'+point(x,h)+';')}
- cmd.push('PU;SP0;');return cmd.join('');
-}
-
-const api={rgbToLab,quantize,components,mergeSmallRegions,interiorAnchor,buildCutSvg,buildHpgl,renderTemplate};
+const api={rgbToLab,quantize,components,mergeSmallRegions,interiorAnchor,renderTemplate};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ColovarioEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
