@@ -1,0 +1,14 @@
+{
+  "name": "colovario-studio",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Photo-to-paint-by-numbers studio with region geometry and project API",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "check": "node --check app.js && node --check engine.js && node --check server.js && node --check worker.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
