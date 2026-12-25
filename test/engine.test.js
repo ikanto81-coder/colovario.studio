@@ -139,3 +139,21 @@ test('organic smoothing keeps a ring connected without filling its interior',()=
  assert.equal(smoothed[7*w+7],0);
  assert.equal(smoothed[7*w+8],0);
 });
+
+test('organic smoothing removes an isolated interior speckle without introducing labels',()=>{
+ const w=9,h=9,labels=new Uint8Array(w*h);
+ for(let y=2;y<=6;y++)for(let x=2;x<=6;x++)labels[y*w+x]=1;
+ labels[4*w+4]=2;
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,1);
+ assert.equal(smoothed[4*w+4],1);
+ assert.ok([...smoothed].every(v=>v===0||v===1||v===2));
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
+});
+test('organic smoothing does not modify pixels on the image frame',()=>{
+ const w=7,h=7,labels=new Uint8Array(w*h);
+ for(let x=0;x<w;x++){labels[x]=1;labels[(h-1)*w+x]=1}
+ for(let y=0;y<h;y++){labels[y*w]=1;labels[y*w+w-1]=1}
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,1);
+ for(let x=0;x<w;x++){assert.equal(smoothed[x],1);assert.equal(smoothed[(h-1)*w+x],1)}
+ for(let y=0;y<h;y++){assert.equal(smoothed[y*w],1);assert.equal(smoothed[y*w+w-1],1)}
+});
