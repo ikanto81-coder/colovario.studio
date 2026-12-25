@@ -192,7 +192,7 @@ function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=
 
 function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidthMm=.18,labelPositions={}){
  if(!labels||labels.length!==w*h)throw new Error('PDF için etiket verisi ve ölçüler eşleşmiyor.');
- const pageW=Number(canvasWidthCm)*72/2.54,pageH=Number(canvasHeightCm)*72/2.54,px=pageW/w,py=pageH/h,fmt=v=>Number(v.toFixed(3));
+ const pageW=Number(canvasWidthCm)*72/2.54,pageH=Number(canvasHeightCm)*72/2.54,px=pageW/w,py=pageH/h,renderScale=Math.max(1,Math.min(5,Math.floor(4000/Math.max(w,h)),Math.floor(Math.sqrt(16000000/(w*h))))),fmt=v=>Number(v.toFixed(3));
  const commands=['q',`0.16 0.16 0.16 RG`,`${fmt(Math.max(.1,Number(lineWidthMm)*72/25.4))} w`];
  for(let x=0;x<w-1;x++){
   let run=-1;
@@ -217,7 +217,7 @@ function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidth
   const manual=labelPositions&&labelPositions[r.id],hasManual=manual&&Number.isFinite(manual.x)&&Number.isFinite(manual.y);
   const anchor=hasManual?{x:manual.x,y:manual.y}:{x:r.anchorX,y:r.anchorY};
   if(!Number.isFinite(anchor.x)||!Number.isFinite(anchor.y))continue;
-  const number=String(r.color+1),renderScale=Math.max(1,Math.min(5,Math.floor(4000/Math.max(w,h)),Math.floor(Math.sqrt(16000000/(w*h))))),minFont=7*Math.min(px,py)/renderScale,maxFont=14*Math.min(px,py),font=clamp(Math.sqrt(r.area)*Math.min(px,py)*.34,minFont,maxFont),textWidth=font*.62*number.length;
+  const number=String(r.color+1),minFont=7*Math.min(px,py)/renderScale,maxFont=14*Math.min(px,py),font=clamp(Math.sqrt(r.area)*Math.min(px,py)*.34,minFont,maxFont),textWidth=font*.62*number.length;
   const makeBox=point=>{const cx=(point.x+.5)*px,cy=pageH-(point.y+.5)*py;return {cx,cy,box:{left:cx-textWidth/2-1,right:cx+textWidth/2+1,bottom:cy-font*.65-1,top:cy+font*.65+1}}};
   const candidates=[anchor];
   if(!hasManual&&regions.pixelOrder){
