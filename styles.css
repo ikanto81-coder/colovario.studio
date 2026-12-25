@@ -25,3 +25,5 @@
 .app-dialog label{font-size:13px;font-weight:700}
 .app-dialog input{width:100%;padding:11px;border:1px solid #ded5c8;border-radius:9px;font:inherit}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+
+#moveLabelMode.active{background:#b84f32;color:#fff;border-color:#b84f32}

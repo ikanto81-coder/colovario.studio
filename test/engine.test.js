@@ -81,3 +81,14 @@ test('quantize keeps a compact palette for a deterministic three-color image',()
  assert.equal(q.palette.length,3);
  assert.ok([...q.labels].every(v=>v<q.palette.length));
 });
+
+test('renderTemplate accepts manual region label positions',()=>{
+ let drawn=0;
+ const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){drawn++},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){}};
+ const canvas={getContext(){return ctx}},w=12,h=12,labels=new Uint8Array(w*h);
+ for(let y=2;y<10;y++)for(let x=2;x<10;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h),region=regions.find(r=>r.color===1),positions={[region.id]:{x:4,y:4}};
+ const result=E.renderTemplate(canvas,labels,w,h,[[220,220,220],[30,30,30]],regions,7,.18,40,3,positions);
+ assert.ok(result.drawnRegionIds.includes(region.id));
+ assert.equal(drawn,1);
+});

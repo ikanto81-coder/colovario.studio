@@ -81,16 +81,16 @@ function interiorAnchor(region,labels,w,h){
  if(Number.isFinite(region.anchorX)&&Number.isFinite(region.anchorY))return {x:region.anchorX,y:region.anchorY,depth:region.anchorDepth||1};
  return {x:Math.round(region.cx||0),y:Math.round(region.cy||0),depth:0};
 }
-function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=.18,canvasWidthCm=40,maxScale=3){
+function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=.18,canvasWidthCm=40,maxScale=3,labelPositions={}){
  const scale=Math.max(1,Math.min(maxScale,Math.floor(4000/Math.max(w,h)),Math.floor(Math.sqrt(16000000/(w*h)))));canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
  const physicalLineWidth=Number(lineWidthMm)*(w/(Math.max(1,Number(canvasWidthCm))*10));
  ctx.strokeStyle='#292929';ctx.lineWidth=Math.max(.75,(Number.isFinite(physicalLineWidth)?physicalLineWidth:0)*scale);ctx.beginPath();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(x+1<w&&labels[p]!==labels[p+1]){ctx.moveTo((x+1)*scale,y*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}if(y+1<h&&labels[p]!==labels[p+w]){ctx.moveTo(x*scale,(y+1)*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}}ctx.stroke();
  ctx.fillStyle='#242424';ctx.textAlign='center';ctx.textBaseline='middle';
- const cells=new Map(),cellSize=32;let drawnLabels=0,skippedLabels=0;
+ const cells=new Map(),cellSize=32,drawnRegionIds=[];let drawnLabels=0,skippedLabels=0;
  for(const r of regions.slice().sort((a,b)=>b.area-a.area)){
   if(r.area<12){skippedLabels++;continue}
-  const a=Number.isFinite(r.anchorX)?{x:r.anchorX,y:r.anchorY}:interiorAnchor(r,labels,w,h);
+  const manual=labelPositions&&labelPositions[r.id],a=manual&&Number.isFinite(manual.x)&&Number.isFinite(manual.y)?{x:manual.x,y:manual.y}:Number.isFinite(r.anchorX)?{x:r.anchorX,y:r.anchorY}:interiorAnchor(r,labels,w,h);
   const font=clamp(Math.sqrt(r.area)*scale*.34,minFont,scale*14);if(font<minFont){skippedLabels++;continue}
   const text=String(r.color+1);ctx.font='600 '+font+'px system-ui, sans-serif';
   const textWidth=ctx.measureText?ctx.measureText(text).width:font*.65*text.length;
@@ -104,12 +104,12 @@ function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=
   for(let gx=gx0;gx<=gx1&&!overlap;gx++)for(let gy=gy0;gy<=gy1&&!overlap;gy++)for(const p of cells.get(gx+','+gy)||[])if(box.left<p.right&&box.right>p.left&&box.top<p.bottom&&box.bottom>p.top){overlap=true;break}
   if(overlap){skippedLabels++;continue}
   for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){const key=gx+','+gy;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(box)}
-  drawnLabels++;ctx.fillText(text,(a.x+.5)*scale,(a.y+.5)*scale);
+  drawnLabels++;drawnRegionIds.push(r.id);ctx.fillText(text,(a.x+.5)*scale,(a.y+.5)*scale);
  }
- return {drawnLabels,skippedLabels};
+ return {drawnLabels,skippedLabels,drawnRegionIds};
 }
 
-function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidthMm=.18){
+function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidthMm=.18,labelPositions={}){
  if(!labels||labels.length!==w*h)throw new Error('PDF için etiket verisi ve ölçüler eşleşmiyor.');
  const pageW=Number(canvasWidthCm)*72/2.54,pageH=Number(canvasHeightCm)*72/2.54,px=pageW/w,py=pageH/h,fmt=v=>Number(v.toFixed(3));
  const commands=['q',`0.16 0.16 0.16 RG`,`${fmt(Math.max(.1,Number(lineWidthMm)*72/25.4))} w`];
@@ -133,7 +133,7 @@ function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidth
  const placed=[];
  for(const r of regions.slice().sort((a,b)=>b.area-a.area)){
   if(r.area<12)continue;
-  const anchorX=Number(r.anchorX),anchorY=Number(r.anchorY);if(!Number.isFinite(anchorX)||!Number.isFinite(anchorY))continue;
+  const manual=labelPositions&&labelPositions[r.id],anchorX=Number(manual?.x??r.anchorX),anchorY=Number(manual?.y??r.anchorY);if(!Number.isFinite(anchorX)||!Number.isFinite(anchorY))continue;
   const number=String(r.color+1),font=clamp(Math.sqrt(r.area)*Math.min(px,py)*.34,5,24),textWidth=font*.62*number.length,cx=(anchorX+.5)*px,cy=pageH-(anchorY+.5)*py;
   const box={left:cx-textWidth/2-1,right:cx+textWidth/2+1,bottom:cy-font*.65-1,top:cy+font*.65+1};
   if(box.left<0||box.bottom<0||box.right>pageW||box.top>pageH)continue;
