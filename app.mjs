@@ -45,6 +45,7 @@ function rebuildRegionIndex(){
  for(const region of list)for(let i=region.start;i<region.start+region.area;i++)ids[list.pixelOrder[i]]=region.id;
  state.regionIds=ids;
  state.regions=list.map(r=>({id:r.id,color:r.color,area:r.area,bounds:r.bounds,anchorX:r.anchorX,anchorY:r.anchorY}));
+ state.regions.pixelOrder=list.pixelOrder;
  state.selectedRegion=null;
 }
 function renderEditor(){
@@ -81,7 +82,7 @@ function renderCurrentTemplate(){
 function finishGeneration(data){
  if(data.error)throw new Error(data.error);
  state.labels=new Uint8Array(data.labels);state.regionIds=new Uint32Array(data.regionIds);
- state.palette=data.palette;state.regions=data.regions;state.width=data.width;state.height=data.height;
+ state.palette=data.palette;state.regions=data.regions;state.regions.pixelOrder=new Int32Array(data.pixelOrder);state.width=data.width;state.height=data.height;
  state.labelPositions={};state.labelMode=false;state.lastRenderStats=null;state.generationStats={mergedCount:data.mergedCount||0,remainingSmall:data.remainingSmall||0,oversizedRegions:data.oversizedRegions||[],undersizedRegions:data.undersizedRegions||[],geometryQuality:data.geometryQuality||null};state.undoStack=[];renderCurrentTemplate();
 }
 async function generate(){
