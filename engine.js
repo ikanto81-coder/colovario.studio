@@ -186,6 +186,7 @@ function validateRegionDimensions(regions,w,h,canvasWidthCm,canvasHeightCm,maxWi
  const pxWidthMm=Number(canvasWidthCm)*10/w,pxHeightMm=Number(canvasHeightCm)*10/h;
  if(!Number.isFinite(pxWidthMm)||!Number.isFinite(pxHeightMm)||pxWidthMm<=0||pxHeightMm<=0)throw new Error('Fiziksel tuval ölçüleri geçersiz.');
  const maxW=Math.max(0,Number(maxWidthMm)||0),maxH=Math.max(0,Number(maxHeightMm)||0),minW=Math.max(0,Number(minWidthMm)||0),minH=Math.max(0,Number(minHeightMm)||0);
+ if((maxW>0&&minW>maxW)||(maxH>0&&minH>maxH))throw new Error('Minimum fiziksel ölçü, maksimum ölçüden büyük olamaz.');
  return regions.map(region=>{
   const bounds=region.bounds||{minX:0,minY:0,maxX:w-1,maxY:h-1};
   const widthMm=(bounds.maxX-bounds.minX+1)*pxWidthMm,heightMm=(bounds.maxY-bounds.minY+1)*pxHeightMm;
