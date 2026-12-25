@@ -94,16 +94,19 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
  const protectedThin=new Uint8Array(w*h);
  if(rounds>0){
   const initial=components(labels,w,h,{anchors:false,pixelOrder:true});
+  // Reuse full-frame work buffers. Allocating and zeroing two image-sized arrays
+  // for every component made fragmented images needlessly expensive.
+  const thinGeneration=new Uint32Array(w*h),visitedGeneration=new Uint32Array(w*h),queue=new Int32Array(w*h);
   for(const region of initial){
    if(region.area<3)continue;
+   const generation=region.id+1;
    let hasJunction=false;
-   const thin=new Uint8Array(w*h);
    for(let i=region.start;i<region.start+region.area;i++){
     const p=initial.pixelOrder[i],x=p%w,y=(p/w)|0;
     const degree=(x>0&&labels[p-1]===region.color?1:0)+(x+1<w&&labels[p+1]===region.color?1:0)+
      (y>0&&labels[p-w]===region.color?1:0)+(y+1<h&&labels[p+w]===region.color?1:0);
     if(degree>=3)hasJunction=true;
-    if(degree<=2)thin[p]=1;
+    if(degree<=2)thinGeneration[p]=generation;
    }
    // An isolated thin component is protected in full. In a larger component,
    // protect only connected runs of thin pixels so ordinary filled-shape corners
@@ -111,11 +114,10 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    if(!hasJunction){
     for(let i=region.start;i<region.start+region.area;i++)protectedThin[initial.pixelOrder[i]]=1;
    }else{
-    const visited=new Uint8Array(w*h),queue=new Int32Array(region.area);
     for(let i=region.start;i<region.start+region.area;i++){
      const seed=initial.pixelOrder[i];
-     if(!thin[seed]||visited[seed])continue;
-     let head=0,tail=0;queue[tail++]=seed;visited[seed]=1;
+     if(thinGeneration[seed]!==generation||visitedGeneration[seed]===generation)continue;
+     let head=0,tail=0;queue[tail++]=seed;visitedGeneration[seed]=generation;
      while(head<tail){
       const p=queue[head++],x=p%w,y=(p/w)|0;
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
@@ -123,7 +125,7 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
        const nx=x+dx,ny=y+dy;
        if(nx<0||ny<0||nx>=w||ny>=h)continue;
        const q=ny*w+nx;
-       if(thin[q]&&!visited[q]){visited[q]=1;queue[tail++]=q}
+       if(thinGeneration[q]===generation&&visitedGeneration[q]!==generation){visitedGeneration[q]=generation;queue[tail++]=q}
       }
      }
      if(tail>=2)for(let i=0;i<tail;i++)protectedThin[queue[i]]=1;
@@ -159,6 +161,25 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
   current=next;
  }
  return current;
+}
+function measureGeometry(labels,w,h){
+ if(!labels||labels.length!==w*h)throw new Error('Bölge verisi ve ölçüler eşleşmiyor.');
+ const regions=components(labels,w,h,{anchors:false,pixelOrder:false}),byColor=new Map();
+ for(const region of regions){
+  let item=byColor.get(region.color);
+  if(!item){item={color:region.color,area:0,perimeter:0,components:0,bounds:{minX:w,minY:h,maxX:-1,maxY:-1}};byColor.set(region.color,item)}
+  item.area+=region.area;item.components++;
+  item.bounds.minX=Math.min(item.bounds.minX,region.bounds.minX);item.bounds.minY=Math.min(item.bounds.minY,region.bounds.minY);
+  item.bounds.maxX=Math.max(item.bounds.maxX,region.bounds.maxX);item.bounds.maxY=Math.max(item.bounds.maxY,region.bounds.maxY);
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const p=y*w+x,item=byColor.get(labels[p]);
+  if(x===0||labels[p-1]!==labels[p])item.perimeter++;
+  if(x===w-1||labels[p+1]!==labels[p])item.perimeter++;
+  if(y===0||labels[p-w]!==labels[p])item.perimeter++;
+  if(y===h-1||labels[p+w]!==labels[p])item.perimeter++;
+ }
+ return [...byColor.values()].sort((a,b)=>a.color-b.color);
 }
 function validateRegionDimensions(regions,w,h,canvasWidthCm,canvasHeightCm,maxWidthMm=0,maxHeightMm=0){
  const pxWidthMm=Number(canvasWidthCm)*10/w,pxHeightMm=Number(canvasHeightCm)*10/h;
@@ -322,6 +343,6 @@ function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidth
  pdf+=`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
  return new TextEncoder().encode(pdf);
 }
-const api={rgbToLab,quantize,components,smoothRegionBoundaries,validateRegionDimensions,mergeSmallRegions,interiorAnchor,renderTemplate,buildPrintPdf};
+const api={rgbToLab,quantize,components,smoothRegionBoundaries,measureGeometry,validateRegionDimensions,mergeSmallRegions,interiorAnchor,renderTemplate,buildPrintPdf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ColovarioEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
