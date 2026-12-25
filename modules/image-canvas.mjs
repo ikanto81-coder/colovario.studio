@@ -22,3 +22,4 @@ export function canvasPoint(canvas,e,width,height){
  const r=canvas.getBoundingClientRect();
  return {x:Math.max(0,Math.min(width-1,Math.floor((e.clientX-r.left)*width/r.width))),y:Math.max(0,Math.min(height-1,Math.floor((e.clientY-r.top)*height/r.height)))};
 }
+export function bytesToBase64(bytes){let binary='';for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));return btoa(binary)}

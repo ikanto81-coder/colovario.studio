@@ -33,6 +33,8 @@ test('a saved project restores its downscaled source image and settings',async({
  await page.goto('/');
  await page.locator('#demo').click();
  await expect(page.locator('#imageInfo')).toContainText('demo');
+ await page.locator('#generate').click();
+ await expect(page.locator('#downloadPdf')).toBeEnabled({timeout:60000});
  await page.locator('#canvasSize').selectOption('30x40');
  await page.locator('#fitMode').selectOption('contain');
  await page.locator('#saveProject').click();
@@ -43,9 +45,11 @@ test('a saved project restores its downscaled source image and settings',async({
  await expect(page.locator('#projects')).toContainText(title);
  const item=page.locator('.project-item').filter({hasText:title});
  await expect(item).toContainText('görsel kayıtlı');
+ await expect(item).toContainText('şablon kayıtlı');
  await item.locator('button[data-project]').click();
  await expect(page.locator('#message')).toContainText('Proje ve ayarları yüklendi');
  await expect(page.locator('#imageInfo')).toContainText('kayıtlı görsel');
+ await expect(page.locator('#downloadPdf')).toBeEnabled();
  await expect(page.locator('#canvasSize')).toHaveValue('30x40');
  await expect(page.locator('#fitMode')).toHaveValue('contain');
  await item.locator('button[data-delete]').click();

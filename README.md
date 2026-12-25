@@ -13,7 +13,7 @@ Browser-based photo-to-paint-by-numbers prototype with a lightweight Node.js pro
 - Interactive connected-region selection and merge into another palette color.
 - Brush-based local recoloring to split or reshape regions, with undo history.
 - Editable palette swatches and physical line-width control.
-- Node.js API backed by SQLite for saving, listing, updating and deleting projects, including their downscaled JPEG source images.
+- Node.js API backed by SQLite for saving, listing, updating and deleting projects, including downscaled JPEG source images and generated template data (labels, palette and manual label positions).
 - Bearer-token protection can be enabled for remote API access; local server binds to loopback by default.
 - Automated engine/API regression tests plus Chromium browser E2E tests in GitHub Actions.
 
@@ -26,7 +26,7 @@ npm test
 npm start
 ```
 
-Open http://127.0.0.1:3000. Image analysis and template generation happen in the browser. When a project is saved, its downscaled working source is uploaded as a JPEG so the project can restore its image later. Project metadata is stored in `.data/colovario.sqlite` and image assets in `.data/assets`; both are intentionally excluded from Git.
+Open http://127.0.0.1:3000. Image analysis and template generation happen in the browser. When a project is saved, its downscaled working source is uploaded as a JPEG so the project can restore its image later. Project metadata is stored in `.data/colovario.sqlite` and source/template assets in `.data/assets`; both are intentionally excluded from Git.
 
 ## Remote deployment
 The API refuses to bind to a non-loopback host unless an API token is configured.
