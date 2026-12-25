@@ -261,3 +261,17 @@ test('PDF export respects a manual label position instead of silently relocating
  const pdf=new TextDecoder().decode(E.buildPrintPdf(labels,w,h,regions,40,50,.18,{[region.id]:{x:1,y:1}}));
  assert.doesNotMatch(pdf,/\(2\) Tj/);
 });
+
+test('PDF label font size matches the high-resolution PNG physical font size',()=>{
+ const w=120,h=100,labels=new Uint8Array(w*h);
+ for(let y=30;y<33;y++)for(let x=30;x<34;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h);
+ let canvasFont='';
+ const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){canvasFont=v}};
+ const canvas={getContext(){return ctx}};
+ E.renderTemplate(canvas,labels,w,h,[[255,255,255],[0,0,0]],regions,7,.18,40,5);
+ const pngFont=Number(canvasFont.match(/([0-9.]+)px/)[1]),scale=Math.max(1,Math.min(5,Math.floor(4000/Math.max(w,h)),Math.floor(Math.sqrt(16000000/(w*h))))),pagePixel=Math.min(40*72/2.54/w,50*72/2.54/h);
+ const expected=pngFont*pagePixel/scale,pdf=new TextDecoder().decode(E.buildPrintPdf(labels,w,h,regions,40,50));
+ const actual=Number(pdf.match(/BT \/F1 ([0-9.]+) Tf/)[1]);
+ assert.ok(Math.abs(actual-expected)<.001, 'PDF font '+actual+'pt should match PNG physical font '+expected+'pt');
+});
