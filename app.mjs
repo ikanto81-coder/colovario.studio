@@ -106,7 +106,7 @@ $('palette').addEventListener('change',e=>{const input=e.target.closest('[data-e
 
 function selectRegion(e){if(!state.processed||state.paintMode)return;const p=canvasPoint($('preview'),e,state.width,state.height),index=p.y*state.width+p.x,id=state.regionIds[index],region=state.regions.find(r=>r.id===id);if(!region)return;state.selectedRegion=region;renderEditor()}
 $('preview').addEventListener('click',selectRegion);
-function paintAt(e){const p=canvasPoint(e),radius=Number($('brushSize').value),color=Number($('paintColor').value);for(let y=Math.max(0,p.y-radius);y<=Math.min(state.height-1,p.y+radius);y++)for(let x=Math.max(0,p.x-radius);x<=Math.min(state.width-1,p.x+radius);x++)if((x-p.x)**2+(y-p.y)**2<=radius*radius)state.labels[y*state.width+x]=color}
+function paintAt(e){const p=canvasPoint($('preview'),e,state.width,state.height),radius=Number($('brushSize').value),color=Number($('paintColor').value);for(let y=Math.max(0,p.y-radius);y<=Math.min(state.height-1,p.y+radius);y++)for(let x=Math.max(0,p.x-radius);x<=Math.min(state.width-1,p.x+radius);x++)if((x-p.x)**2+(y-p.y)**2<=radius*radius)state.labels[y*state.width+x]=color}
 $('preview').addEventListener('pointerdown',e=>{if(!state.paintMode||!state.processed)return;e.preventDefault();state.painting=true;saveUndo();$('preview').setPointerCapture(e.pointerId);paintAt(e)});
 $('preview').addEventListener('pointermove',e=>{if(state.painting)paintAt(e)});
 function finishPaint(){if(!state.painting)return;state.painting=false;compactPalette();rebuildRegionIndex();renderCurrentTemplate()}
