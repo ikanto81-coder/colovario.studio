@@ -12,5 +12,5 @@ export function createProjectApi(requestToken){
   return response.json();
  }
  function clearToken(){token='';sessionStorage.removeItem('colovario-api-token')}
- return {request,clearToken};
+ return {request,requestBlob,clearToken};
 }

@@ -18,7 +18,7 @@ Browser-based photo-to-paint-by-numbers prototype with a lightweight Node.js pro
 - Automated unit/API tests and GitHub Actions CI.
 
 ## Run locally
-Requires Node.js 20 or newer.
+Requires Node.js 22.13 or newer. Project metadata uses SQLite; source images are stored as private JPEG assets in `.data/assets`.
 
 ```bash
 npm run check
@@ -26,7 +26,7 @@ npm test
 npm start
 ```
 
-Open http://127.0.0.1:3000. The image processing itself happens in the browser; original photographs are not uploaded to the server. Project API data is stored in `.data/projects.json` and is intentionally excluded from Git.
+Open http://127.0.0.1:3000. The image processing itself happens in the browser; original photographs are not uploaded to the server. Project metadata is stored in `.data/colovario.sqlite` and image assets in `.data/assets`; both are intentionally excluded from Git.
 
 ## Remote deployment
 The API refuses to bind to a non-loopback host unless an API token is configured.
@@ -35,7 +35,7 @@ The API refuses to bind to a non-loopback host unless an API token is configured
 HOST=0.0.0.0 API_TOKEN='replace-with-a-long-random-secret' PORT=3000 npm start
 ```
 
-The browser asks for the bearer token when the API returns 401 and keeps it only in the current tab session. Put the service behind HTTPS and a reverse proxy. This lightweight JSON-file API is a single-instance MVP, not a multi-user production database. Use a managed database, account authentication, backups and rate limiting before public multi-user launch.
+The browser asks for the bearer token when the API returns 401 and keeps it only in the current tab session. Put the service behind HTTPS and a reverse proxy. This SQLite API is still a single-instance MVP; add account-level authorization and managed backups before public multi-user launch. Use a managed database, account authentication, backups and rate limiting before public multi-user launch.
 
 ## Output limits
 - PNG is a raster template preview, not a calibrated print/PDF file.
