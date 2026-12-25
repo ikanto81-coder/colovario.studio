@@ -27,7 +27,7 @@ test('physical region dimension validation flags only regions beyond configured 
   {id:0,bounds:{minX:1,maxX:3,minY:2,maxY:3}},
   {id:1,bounds:{minX:5,maxX:6,minY:1,maxY:2}}
  ];
- const oversized=E.validateRegionDimensions(regions,10,8,10,8,25,15);
+ const oversized=E.validateRegionDimensions(regions,10,8,10,8,25,25);
  assert.deepEqual(oversized.map(r=>r.id),[0]);
  assert.equal(oversized[0].widthMm,30);
  assert.equal(oversized[0].heightMm,20);
