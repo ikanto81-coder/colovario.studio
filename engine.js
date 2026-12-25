@@ -111,6 +111,18 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
  }
  return current;
 }
+function validateRegionDimensions(regions,w,h,canvasWidthCm,canvasHeightCm,maxWidthMm=0,maxHeightMm=0){
+ const pxWidthMm=Number(canvasWidthCm)*10/w,pxHeightMm=Number(canvasHeightCm)*10/h;
+ const maxW=Math.max(0,Number(maxWidthMm)||0),maxH=Math.max(0,Number(maxHeightMm)||0);
+ return regions.filter(region=>{
+  const bounds=region.bounds||{minX:0,minY:0,maxX:w-1,maxY:h-1};
+  const widthMm=(bounds.maxX-bounds.minX+1)*pxWidthMm,heightMm=(bounds.maxY-bounds.minY+1)*pxHeightMm;
+  return (maxW>0&&widthMm>maxW)||(maxH>0&&heightMm>maxH);
+ }).map(region=>{
+  const bounds=region.bounds||{minX:0,minY:0,maxX:w-1,maxY:h-1};
+  return {id:region.id,widthMm:(bounds.maxX-bounds.minX+1)*pxWidthMm,heightMm:(bounds.maxY-bounds.minY+1)*pxHeightMm};
+ });
+}
 function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
  let merged=0;
  for(let pass=0;pass<maxPasses;pass++){
@@ -215,6 +227,6 @@ function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidth
  pdf+=`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
  return new TextEncoder().encode(pdf);
 }
-const api={rgbToLab,quantize,components,smoothRegionBoundaries,mergeSmallRegions,interiorAnchor,renderTemplate,buildPrintPdf};
+const api={rgbToLab,quantize,components,smoothRegionBoundaries,validateRegionDimensions,mergeSmallRegions,interiorAnchor,renderTemplate,buildPrintPdf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ColovarioEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
