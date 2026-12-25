@@ -4,7 +4,7 @@ self.onmessage=event=>{
  try{
   const {pixels,width,height,colorCount,minPixels,canvasWidthCm,canvasHeightCm,maxWidthMm,maxHeightMm}=event.data;
   const q=ColovarioEngine.quantize(new Uint8ClampedArray(pixels),width,height,colorCount,10);
-  const smoothed=ColovarioEngine.smoothRegionBoundaries(q.labels,width,height,1);
+  const smoothed=ColovarioEngine.smoothRegionBoundaries(q.labels,width,height,2);
   const merged=ColovarioEngine.mergeSmallRegions(smoothed,width,height,minPixels,8);
   const used=[...new Set(merged.labels)].sort((a,b)=>a-b),remap=new Uint8Array(q.palette.length);
   used.forEach((v,i)=>remap[v]=i);for(let i=0;i<merged.labels.length;i++)merged.labels[i]=remap[merged.labels[i]];
