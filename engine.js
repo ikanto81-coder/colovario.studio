@@ -96,14 +96,38 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
   const initial=components(labels,w,h,{anchors:false,pixelOrder:true});
   for(const region of initial){
    if(region.area<3)continue;
-   // Protect thin branches locally, even when they belong to a larger component
-   // that contains a junction elsewhere. Component-wide protection misses these
-   // appendages and allows smoothing to erase their narrow necks.
+   let hasJunction=false;
+   const thin=new Uint8Array(w*h);
    for(let i=region.start;i<region.start+region.area;i++){
     const p=initial.pixelOrder[i],x=p%w,y=(p/w)|0;
     const degree=(x>0&&labels[p-1]===region.color?1:0)+(x+1<w&&labels[p+1]===region.color?1:0)+
      (y>0&&labels[p-w]===region.color?1:0)+(y+1<h&&labels[p+w]===region.color?1:0);
-    if(degree<=2)protectedThin[p]=1;
+    if(degree>=3)hasJunction=true;
+    if(degree<=2)thin[p]=1;
+   }
+   // An isolated thin component is protected in full. In a larger component,
+   // protect only connected runs of thin pixels so ordinary filled-shape corners
+   // can still be rounded while attached one-pixel branches survive.
+   if(!hasJunction){
+    for(let i=region.start;i<region.start+region.area;i++)protectedThin[initial.pixelOrder[i]]=1;
+   }else{
+    const visited=new Uint8Array(w*h),queue=new Int32Array(region.area);
+    for(let i=region.start;i<region.start+region.area;i++){
+     const seed=initial.pixelOrder[i];
+     if(!thin[seed]||visited[seed])continue;
+     let head=0,tail=0;queue[tail++]=seed;visited[seed]=1;
+     while(head<tail){
+      const p=queue[head++],x=p%w,y=(p/w)|0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+       if(dx===0&&dy===0)continue;
+       const nx=x+dx,ny=y+dy;
+       if(nx<0||ny<0||nx>=w||ny>=h)continue;
+       const q=ny*w+nx;
+       if(thin[q]&&!visited[q]){visited[q]=1;queue[tail++]=q}
+      }
+     }
+     if(tail>=2)for(let i=0;i<tail;i++)protectedThin[queue[i]]=1;
+    }
    }
   }
  }
