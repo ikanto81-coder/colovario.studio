@@ -45,4 +45,4 @@ The browser asks for the bearer token when the API returns 401 and keeps it only
 2. Add color-distance threshold controls and palette optimization.
 3. Improve topology repair and contour simplification.
 4. Add user accounts, project revisions, backups and rate limiting for multi-user deployment.
-5. Add browser E2E tests and golden-image comparisons.
+5. Add golden-image comparisons for generated templates.
