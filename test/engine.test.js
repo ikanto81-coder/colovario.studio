@@ -207,5 +207,6 @@ test('organic smoothing preserves complex C contours and a separate one-pixel se
  assert.equal(smoothed[6*w+8],0,'the C contour must keep its open center');
  assert.equal(smoothed[path[0][1]*w+path[0][0]],2,'the serpentine path start must remain');
  assert.equal(smoothed[path[path.length-1][1]*w+path[path.length-1][0]],2,'the serpentine path end must remain');
+ for(const [x,y] of path)assert.equal(smoothed[y*w+x],2,`the thin path pixel at ${x},${y} must remain after two passes`);
  assert.ok([...smoothed].every(v=>v===0||v===1||v===2));
 });
