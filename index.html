@@ -12,6 +12,15 @@
 <div class="divider"></div><div class="section-title">Kayıtlı projeler</div><div id="projects" class="project-list"><div class="hint">Projeleri görmek için “Projelerim” düğmesine basın. Sunucu bağlantısı yoksa yerel işlem devam eder.</div></div>
 </aside>
 <section class="panel main-panel"><div class="canvas-head"><h2>Şablon önizlemesi</h2><span class="status" id="imageInfo">Henüz görsel seçilmedi</span></div><div class="stage" id="stage"><div class="empty-state" id="empty"><div class="symbol">▧</div><strong>Çalışma alanı hazır</strong><span>Oluşturulan şablon burada görünecek.</span></div><canvas id="preview" hidden aria-label="Numaralı boyama şablonu önizlemesi"></canvas></div>
-<div class="output-toolbar"><button id="downloadPng" type="button" disabled>Numaralı PNG</button></div><div class="divider"></div><div class="section-title">Renk paleti</div><div id="palette" class="palette"><span class="hint">Şablon oluşturulduğunda renkler burada listelenir.</span></div><div id="summary" class="hint"></div></section></main>
+<div class="output-toolbar"><button id="downloadPng" type="button" disabled>Numaralı PNG</button></div><div class="divider"></div><div class="section-title">Renk paleti</div><div id="palette" class="palette"><span class="hint">Şablon oluşturulduğunda renkler burada listelenir.</span></div>
+<div id="regionEditor" class="region-editor" hidden>
+ <div class="editor-heading">Şablon düzenleme</div>
+ <p id="selectionInfo" class="hint">Düzenlemek için önizlemede bir bölgeye dokunun.</p>
+ <div class="editor-row"><label for="mergeTarget">Seçili bölgeyi şu renge birleştir</label><select id="mergeTarget"></select><button id="mergeRegion" type="button" disabled>Bölgeyi birleştir</button></div>
+ <div class="editor-row"><label for="paintColor">Fırça rengi</label><select id="paintColor"></select><label for="brushSize">Fırça <output id="brushValue">4 px</output></label><input id="brushSize" type="range" min="1" max="20" value="4"><button id="paintMode" type="button">Fırça modu kapalı</button></div>
+ <div class="editor-row"><button id="undo" type="button" disabled>Geri al</button></div>
+ <p class="hint">Bölgeye dokunup başka renge birleştirebilir veya fırça modunda boyayarak alanı bölebilirsiniz. Renk kutularından paleti düzenleyebilirsiniz.</p>
+</div>
+<div id="summary" class="hint"></div></section></main>
 <footer class="footer">Colovario Studio · Görseller tarayıcıda işlenir; sunucuya fotoğraf yüklenmez. </footer>
 <script src="engine.js"></script><script src="app.js"></script></body></html>
