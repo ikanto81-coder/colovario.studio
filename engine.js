@@ -82,7 +82,7 @@ function interiorAnchor(region,labels,w,h){
  return {x:Math.round(region.cx||0),y:Math.round(region.cy||0),depth:0};
 }
 function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=.18,canvasWidthCm=40,maxScale=3){
- const scale=Math.max(1,Math.min(maxScale,Math.floor(5000/Math.max(w,h)),Math.floor(Math.sqrt(25000000/(w*h)))));canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ const scale=Math.max(1,Math.min(maxScale,Math.floor(4000/Math.max(w,h)),Math.floor(Math.sqrt(16000000/(w*h)))));canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
  const physicalLineWidth=Number(lineWidthMm)*(w/(Math.max(1,Number(canvasWidthCm))*10));
  ctx.strokeStyle='#292929';ctx.lineWidth=Math.max(.75,(Number.isFinite(physicalLineWidth)?physicalLineWidth:0)*scale);ctx.beginPath();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(x+1<w&&labels[p]!==labels[p+1]){ctx.moveTo((x+1)*scale,y*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}if(y+1<h&&labels[p]!==labels[p+w]){ctx.moveTo(x*scale,(y+1)*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}}ctx.stroke();
