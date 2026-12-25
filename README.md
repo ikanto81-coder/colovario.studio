@@ -8,6 +8,8 @@ Browser-based photo-to-paint-by-numbers prototype with a lightweight Node.js pro
 - Image placement preserves aspect ratio: center crop or contain-with-white-margins.
 - Perceptual CIELAB palette quantization runs in a Web Worker.
 - Organic region boundaries receive a conservative corner-smoothing pass before physical-area merging, reducing isolated pixel-step artifacts while retaining region connectivity.
+- Minimum paintable area is converted from mm² using the selected physical canvas density; undersized regions are merged into the strongest adjacent color.
+- Optional maximum region width and height limits are validated in physical millimeters. Oversized regions are reported for manual brush splitting; `0` disables each limit.
 - Numbered PNG preview and high-resolution PNG export.
 - Vector PDF export with the selected physical page dimensions and print line width.
 - Interactive connected-region selection and merge into another palette color.
