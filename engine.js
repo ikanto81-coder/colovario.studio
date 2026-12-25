@@ -149,31 +149,47 @@ function validateRegionDimensions(regions,w,h,canvasWidthCm,canvasHeightCm,maxWi
 }
 function mergeSmallRegions(labels,w,h,minArea,maxPasses=8,palette=null){
  const paletteLabs=Array.isArray(palette)?palette.map(rgb=>rgbToLab(rgb[0],rgb[1],rgb[2])):null;
+ const threshold=Math.max(1,Number(minArea)||1),passes=clamp(Math.floor(maxPasses),0,32);
  let merged=0;
- for(let pass=0;pass<maxPasses;pass++){
-  let changed=false;const regions=components(labels,w,h,{anchors:false}),order=regions.pixelOrder;regions.sort((a,b)=>a.area-b.area);
+ for(let pass=0;pass<passes;pass++){
+  const regions=components(labels,w,h,{anchors:false,pixelOrder:true});
+  const regionAt=new Uint32Array(w*h);
+  for(const region of regions)for(let i=region.start;i<region.start+region.area;i++)regionAt[regions.pixelOrder[i]]=region.id;
+  const targets=new Map();
   for(const region of regions){
-   if(region.area>=minArea)continue;
+   if(region.area>=threshold)continue;
    const border=new Map();
-   for(let i=region.start;i<region.start+region.area;i++){const p=order[i],x=p%w,y=(p/w)|0;
-    if(x>0){const c=labels[p-1];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
-    if(x+1<w){const c=labels[p+1];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
-    if(y>0){const c=labels[p-w];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
-    if(y+1<h){const c=labels[p+w];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
+   for(let i=region.start;i<region.start+region.area;i++){
+    const p=regions.pixelOrder[i],x=p%w,y=(p/w)|0;
+    const add=q=>{const id=regionAt[q];if(id!==region.id)border.set(id,(border.get(id)||0)+1)};
+    if(x>0)add(p-1);if(x+1<w)add(p+1);if(y>0)add(p-w);if(y+1<h)add(p+w);
    }
-   if(!border.size)continue;
-   let target=-1,bestScore=-Infinity;
-   for(const [c,count] of border){
-    const distance=paletteLabs&&paletteLabs[region.color]&&paletteLabs[c]?Math.sqrt(labDist(paletteLabs[region.color],paletteLabs[c])):0;
+   let target=null,bestScore=-Infinity;
+   for(const [targetId,count] of border){
+    const candidate=regions[targetId];
+    if(!candidate)continue;
+    // Small components may merge into later components only; this deterministic
+    // ordering prevents two undersized neighbors from selecting each other.
+    if(candidate.area<threshold&&candidate.id<region.id)continue;
+    const sourceLab=paletteLabs?.[region.color],targetLab=paletteLabs?.[candidate.color];
+    const distance=sourceLab&&targetLab?Math.sqrt(labDist(sourceLab,targetLab)):0;
     const score=count/(1+distance/40);
-    if(score>bestScore){bestScore=score;target=c}
+    if(score>bestScore||(score===bestScore&&(!target||candidate.id<target.id))){bestScore=score;target=candidate}
    }
-   if(target>=0){for(let i=region.start;i<region.start+region.area;i++)labels[order[i]]=target;merged++;changed=true}
+   if(target)targets.set(region.id,target);
   }
-  if(!changed)break;
+  if(!targets.size)break;
+  // Apply all choices against the same immutable pass snapshot. This avoids
+  // stale component areas and boundary counts when neighboring regions merge.
+  const next=labels.slice();
+  for(const [regionId,target] of targets){
+   const region=regions[regionId];
+   for(let i=region.start;i<region.start+region.area;i++)next[regions.pixelOrder[i]]=target.color;
+  }
+  labels.set(next);merged+=targets.size;
  }
  const finalComponents=components(labels,w,h,{anchors:false,pixelOrder:false});
- return {labels,merged,components:finalComponents,remainingSmall:finalComponents.filter(region=>region.area<minArea).length};
+ return {labels,merged,components:finalComponents,remainingSmall:finalComponents.filter(region=>region.area<threshold).length};
 }
 function interiorAnchor(region,labels,w,h){
  if(Number.isFinite(region.anchorX)&&Number.isFinite(region.anchorY))return {x:region.anchorX,y:region.anchorY,depth:region.anchorDepth||1};
