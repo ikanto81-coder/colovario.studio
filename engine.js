@@ -81,8 +81,8 @@ function interiorAnchor(region,labels,w,h){
  if(Number.isFinite(region.anchorX)&&Number.isFinite(region.anchorY))return {x:region.anchorX,y:region.anchorY,depth:region.anchorDepth||1};
  return {x:Math.round(region.cx||0),y:Math.round(region.cy||0),depth:0};
 }
-function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=.18,canvasWidthCm=40){
- const scale=Math.max(1,Math.min(3,Math.floor(1600/Math.max(w,h))));canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=.18,canvasWidthCm=40,maxScale=3){
+ const scale=Math.max(1,Math.min(maxScale,Math.floor(5000/Math.max(w,h)),Math.floor(Math.sqrt(25000000/(w*h)))));canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
  const physicalLineWidth=Number(lineWidthMm)*(w/(Math.max(1,Number(canvasWidthCm))*10));
  ctx.strokeStyle='#292929';ctx.lineWidth=Math.max(.75,(Number.isFinite(physicalLineWidth)?physicalLineWidth:0)*scale);ctx.beginPath();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(x+1<w&&labels[p]!==labels[p+1]){ctx.moveTo((x+1)*scale,y*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}if(y+1<h&&labels[p]!==labels[p+w]){ctx.moveTo(x*scale,(y+1)*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}}ctx.stroke();
@@ -109,6 +109,56 @@ function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=
  return {drawnLabels,skippedLabels};
 }
 
-const api={rgbToLab,quantize,components,mergeSmallRegions,interiorAnchor,renderTemplate};
+function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidthMm=.18){
+ if(!labels||labels.length!==w*h)throw new Error('PDF için etiket verisi ve ölçüler eşleşmiyor.');
+ const pageW=Number(canvasWidthCm)*72/2.54,pageH=Number(canvasHeightCm)*72/2.54,px=pageW/w,py=pageH/h,fmt=v=>Number(v.toFixed(3));
+ const commands=['q',`0.16 0.16 0.16 RG`,`${fmt(Math.max(.1,Number(lineWidthMm)*72/25.4))} w`];
+ for(let x=0;x<w-1;x++){
+  let run=-1;
+  for(let y=0;y<h;y++){
+   const edge=labels[y*w+x]!==labels[y*w+x+1];
+   if(edge&&run<0)run=y;
+   if((!edge||y===h-1)&&run>=0){const end=edge&&y===h-1?y:y-1,xp=fmt((x+1)*px),bottom=fmt((h-end-1)*py),top=fmt((h-run)*py);commands.push(`${xp} ${bottom} m ${xp} ${top} l`);run=-1}
+  }
+ }
+ for(let y=0;y<h-1;y++){
+  let run=-1;
+  for(let x=0;x<w;x++){
+   const edge=labels[y*w+x]!==labels[(y+1)*w+x];
+   if(edge&&run<0)run=x;
+   if((!edge||x===w-1)&&run>=0){const end=edge&&x===w-1?x:x-1,yp=fmt((h-y-1)*py),left=fmt(run*px),right=fmt((end+1)*px);commands.push(`${left} ${yp} m ${right} ${yp} l`);run=-1}
+  }
+ }
+ commands.push('S');
+ const placed=[];
+ for(const r of regions.slice().sort((a,b)=>b.area-a.area)){
+  if(r.area<12)continue;
+  const anchorX=Number(r.anchorX),anchorY=Number(r.anchorY);if(!Number.isFinite(anchorX)||!Number.isFinite(anchorY))continue;
+  const number=String(r.color+1),font=clamp(Math.sqrt(r.area)*Math.min(px,py)*.34,5,24),textWidth=font*.62*number.length,cx=(anchorX+.5)*px,cy=pageH-(anchorY+.5)*py;
+  const box={left:cx-textWidth/2-1,right:cx+textWidth/2+1,bottom:cy-font*.65-1,top:cy+font*.65+1};
+  if(box.left<0||box.bottom<0||box.right>pageW||box.top>pageH)continue;
+  const minX=Math.max(0,Math.floor(box.left/px)),maxX=Math.min(w-1,Math.ceil(box.right/px)-1),minY=Math.max(0,Math.floor(h-box.top/py)),maxY=Math.min(h-1,Math.ceil(h-box.bottom/py)-1);
+  let inside=true;for(let y=minY;y<=maxY&&inside;y++)for(let x=minX;x<=maxX;x++)if(labels[y*w+x]!==r.color){inside=false;break}
+  if(!inside)continue;
+  if(placed.some(p=>box.left<p.right&&box.right>p.left&&box.bottom<p.top&&box.top>p.bottom))continue;
+  placed.push(box);
+  commands.push(`BT /F1 ${fmt(font)} Tf 1 0 0 1 ${fmt(cx-textWidth/2)} ${fmt(cy-font*.35)} Tm (${number}) Tj ET`);
+ }
+ commands.push('Q');
+ const stream=commands.join('\n'),objects=[
+  '<< /Type /Catalog /Pages 2 0 R >>',
+  '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${fmt(pageW)} ${fmt(pageH)}] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>`,
+  '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
+ ];
+ let pdf='%PDF-1.4\n%ColovarioStudio\n',offsets=[0];
+ for(let i=0;i<objects.length;i++){offsets.push(pdf.length);pdf+=`${i+1} 0 obj\n${objects[i]}\nendobj\n`}
+ const xref=pdf.length;pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+ for(let i=1;i<offsets.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+ pdf+=`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+ return new TextEncoder().encode(pdf);
+}
+const api={rgbToLab,quantize,components,mergeSmallRegions,interiorAnchor,renderTemplate,buildPrintPdf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ColovarioEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

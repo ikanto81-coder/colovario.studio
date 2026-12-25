@@ -57,3 +57,13 @@ test('components can skip pixel-order and interior-distance buffers for fast ana
  assert.equal(regions.length,2);
  assert.equal(regions.reduce((sum,r)=>sum+r.area,0),4);
 });
+
+test('buildPrintPdf creates a physical-size vector PDF',()=>{
+ const w=12,h=12,labels=new Uint8Array(w*h);
+ for(let y=2;y<10;y++)for(let x=2;x<10;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h),bytes=E.buildPrintPdf(labels,w,h,regions,10,20,.18),pdf=new TextDecoder().decode(bytes);
+ assert.ok(pdf.startsWith('%PDF-1.4'));
+ assert.ok(pdf.includes('/MediaBox [0 0 283.465 566.929]'));
+ assert.ok(pdf.includes('/Subtype /Type1'));
+ assert.ok(pdf.endsWith('%%EOF'));
+});

@@ -8,7 +8,8 @@ Browser-based photo-to-paint-by-numbers prototype with a lightweight Node.js pro
 - Image placement preserves aspect ratio: center crop or contain-with-white-margins.
 - Perceptual CIELAB palette quantization runs in a Web Worker.
 - Small connected regions are merged using the physical canvas area threshold.
-- Numbered PNG template preview and export.
+- Numbered PNG preview and high-resolution PNG export.
+- Vector PDF export with the selected physical page dimensions and print line width.
 - Interactive connected-region selection and merge into another palette color.
 - Brush-based local recoloring to split or reshape regions, with undo history.
 - Editable palette swatches and physical line-width control.
