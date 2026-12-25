@@ -110,3 +110,20 @@ test('renderTemplate accepts manual region label positions',()=>{
  assert.ok(result.drawnRegionIds.includes(region.id));
  assert.equal(drawn,1);
 });
+
+test('organic smoothing preserves a concave U-shaped region and its open channel',()=>{
+ const w=11,h=11,labels=new Uint8Array(w*h);
+ for(let y=2;y<=8;y++){labels[y*w+3]=1;labels[y*w+7]=1}
+ for(let y=7;y<=8;y++)for(let x=3;x<=7;x++)labels[y*w+x]=1;
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,1);
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
+ assert.equal(smoothed[4*w+5],0);
+ assert.equal(smoothed[5*w+5],0);
+ assert.ok([...smoothed].every(v=>v===0||v===1));
+});
+test('organic smoothing leaves an already smooth rectangular boundary unchanged',()=>{
+ const w=9,h=9,labels=new Uint8Array(w*h);
+ for(let y=2;y<=6;y++)for(let x=2;x<=6;x++)labels[y*w+x]=1;
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,1);
+ assert.deepEqual([...smoothed],[...labels]);
+});
