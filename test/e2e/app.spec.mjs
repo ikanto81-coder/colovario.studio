@@ -27,7 +27,7 @@ test('demo generates an editable template and exports a vector PDF',async({page}
  expect(pageErrors).toEqual([]);
 });
 
-test('a saved project restores its downscaled source image and settings',async({page})=>{
+test('a saved project restores its source image, generated template and settings',async({page})=>{
  const pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));
  const title='E2E project '+Date.now();
  await page.goto('/');
@@ -47,7 +47,7 @@ test('a saved project restores its downscaled source image and settings',async({
  await expect(item).toContainText('görsel kayıtlı');
  await expect(item).toContainText('şablon kayıtlı');
  await item.locator('button[data-project]').click();
- await expect(page.locator('#message')).toContainText('Proje ve ayarları yüklendi');
+ await expect(page.locator('#message')).toContainText('Kaydedilmiş şablon ve düzenlemeler geri yüklendi');
  await expect(page.locator('#imageInfo')).toContainText('kayıtlı görsel');
  await expect(page.locator('#downloadPdf')).toBeEnabled();
  await expect(page.locator('#canvasSize')).toHaveValue('30x40');

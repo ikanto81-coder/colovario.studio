@@ -13,7 +13,7 @@ Browser-based photo-to-paint-by-numbers prototype with a lightweight Node.js pro
 - Interactive connected-region selection and merge into another palette color.
 - Brush-based local recoloring to split or reshape regions, with undo history.
 - Editable palette swatches and physical line-width control.
-- Node.js API backed by SQLite for saving, listing, updating and deleting projects, including downscaled JPEG source images and generated template data (labels, palette and manual label positions).
+- Node.js API backed by SQLite for saving, listing, updating and deleting projects, including downscaled JPEG source images and generated template data (labels, palette and manual label positions), so saved sessions reopen without regeneration.
 - Bearer-token protection can be enabled for remote API access; local server binds to loopback by default.
 - Automated engine/API regression tests plus Chromium browser E2E tests in GitHub Actions.
 
