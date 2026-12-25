@@ -12,7 +12,7 @@ self.onmessage=event=>{
   const oversizedRegions=ColovarioEngine.validateRegionDimensions(regionList,width,height,canvasWidthCm,canvasHeightCm,maxWidthMm,maxHeightMm);
   const regionIds=new Uint32Array(merged.labels.length);
   for(const region of regionList)for(let i=region.start;i<region.start+region.area;i++)regionIds[regionList.pixelOrder[i]]=region.id;
-  const regions=regionList.map(r=>{const a=ColovarioEngine.interiorAnchor(r,merged.labels,width,height);return {id:r.id,color:r.color,area:r.area,anchorX:a.x,anchorY:a.y}});
+  const regions=regionList.map(r=>{const a=ColovarioEngine.interiorAnchor(r,merged.labels,width,height);return {id:r.id,color:r.color,area:r.area,bounds:r.bounds,anchorX:a.x,anchorY:a.y}});
   self.postMessage({labels:merged.labels.buffer,regionIds:regionIds.buffer,palette:used.map(v=>q.palette[v]),regions,oversizedRegions,mergedCount:merged.merged,remainingSmall:merged.remainingSmall,width,height},[merged.labels.buffer,regionIds.buffer]);
  }catch(error){self.postMessage({error:error&&error.message?error.message:String(error)})}
 };
