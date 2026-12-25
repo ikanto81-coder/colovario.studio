@@ -99,7 +99,7 @@ async function generate(){
  }catch(e){console.error(e);setMessage('İşlem başlatılamadı: '+e.message,'error');setBusy(false)}
 }
 $('generate').addEventListener('click',generate);
-['canvasSize','fitMode','colorCount','minArea','maxWidthMm','maxHeightMm','lineWidth','cropX','cropY','zoom'].forEach(id=>$(id).addEventListener('change',()=>{if(activeWorker){cancelWorker();setMessage('Ayarlar değişti; işlem iptal edildi. Yeniden oluşturun.')}if(state.processed){state.processed=false;$('regionEditor').hidden=true;$('downloadPng').disabled=true;$('downloadHighRes').disabled=true;$('downloadPdf').disabled=true;setMessage('Ayar değişti. Yeni ayarlarla şablonu yeniden oluşturun.')}}));
+['canvasSize','fitMode','colorCount','minArea','minWidthMm','minHeightMm','maxWidthMm','maxHeightMm','lineWidth','cropX','cropY','zoom'].forEach(id=>$(id).addEventListener('change',()=>{if(activeWorker){cancelWorker();setMessage('Ayarlar değişti; işlem iptal edildi. Yeniden oluşturun.')}if(state.processed){state.processed=false;$('regionEditor').hidden=true;$('downloadPng').disabled=true;$('downloadHighRes').disabled=true;$('downloadPdf').disabled=true;setMessage('Ayar değişti. Yeni ayarlarla şablonu yeniden oluşturun.')}}));
 
 
 $('downloadPng').addEventListener('click',()=>{if(!state.processed)return;$('preview').toBlob(b=>{if(b)downloadBlob('colovario-numbered-template.png',b)},'image/png')});
