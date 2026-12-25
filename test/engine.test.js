@@ -45,6 +45,21 @@ test('small-region merge prefers the perceptually closer adjacent color when bor
  const result=E.mergeSmallRegions(labels,3,3,2,8,palette);
  assert.equal(result.labels[4],0);
 });
+test('small adjacent regions choose targets from one stable geometry snapshot',()=>{
+ const labels=Uint8Array.from([
+  0,0,1,2,3,3,
+  0,0,1,2,3,3,
+  0,0,1,2,3,3
+ ]);
+ const palette=[[255,0,0],[240,10,10],[10,10,240],[0,0,255]];
+ const result=E.mergeSmallRegions(labels,6,3,4,8,palette);
+ for(let y=0;y<3;y++){
+  assert.deepEqual([...result.labels.slice(y*6,y*6+3)],[0,0,0]);
+  assert.deepEqual([...result.labels.slice(y*6+3,y*6+6)],[3,3,3]);
+ }
+ assert.equal(result.remainingSmall,0);
+ assert.equal(result.merged,2);
+});
 test('minimum-region merge is stable when there are no small regions',()=>{const a=Uint8Array.from([0,0,1,1]);const r=E.mergeSmallRegions(a,2,2,1);assert.equal(r.merged,0);assert.deepEqual([...r.labels],[0,0,1,1])});
 
 test('reports isolated regions that cannot meet minimum area',()=>{const r=E.mergeSmallRegions(Uint8Array.from([0,0,0,0]),2,2,9);assert.equal(r.remainingSmall,1)});
