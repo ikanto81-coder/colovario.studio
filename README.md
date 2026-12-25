@@ -41,7 +41,7 @@ The browser asks for the bearer token when the API returns 401 and keeps it only
 - PNG exports are raster images. The PDF export uses vector lines and physical page dimensions; printer-specific color management and margin calibration are not yet provided.
 
 ## Known next steps
-1. Add manual number placement and more advanced label legibility controls.
+1. Add more advanced label legibility controls.
 2. Add color-distance threshold controls and palette optimization.
 3. Improve topology repair and contour simplification.
 4. Add user accounts, project revisions, backups and rate limiting for multi-user deployment.
