@@ -22,6 +22,7 @@ function cleanSettings(raw){
  cropX:Number.isFinite(Number(raw.cropX))?Math.max(0,Math.min(100,Number(raw.cropX))):50,cropY:Number.isFinite(Number(raw.cropY))?Math.max(0,Math.min(100,Number(raw.cropY))):50,
  zoom:Number.isFinite(Number(raw.zoom))?Math.max(100,Math.min(200,Number(raw.zoom))):100,
  colorCount:Number.isInteger(raw.colorCount)?Math.max(4,Math.min(30,raw.colorCount)):12,minAreaMm2:Number.isFinite(raw.minAreaMm2)?Math.max(1,Math.min(25,raw.minAreaMm2)):3,
+ minWidthMm:Number.isFinite(Number(raw.minWidthMm))?Math.max(0,Math.min(600,Number(raw.minWidthMm))):0,minHeightMm:Number.isFinite(Number(raw.minHeightMm))?Math.max(0,Math.min(800,Number(raw.minHeightMm))):0,
  maxWidthMm:Number.isFinite(Number(raw.maxWidthMm))?Math.max(0,Math.min(600,Number(raw.maxWidthMm))):0,maxHeightMm:Number.isFinite(Number(raw.maxHeightMm))?Math.max(0,Math.min(800,Number(raw.maxHeightMm))):0,
  lineWidth:[.12,.18,.25].includes(Number(raw.lineWidth))?Number(raw.lineWidth):.18,
  imageWidth:Number.isInteger(raw.imageWidth)?Math.max(0,Math.min(1200,raw.imageWidth)):0,imageHeight:Number.isInteger(raw.imageHeight)?Math.max(0,Math.min(1200,raw.imageHeight)):0};
