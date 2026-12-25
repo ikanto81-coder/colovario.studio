@@ -246,3 +246,18 @@ test('renderTemplate does not override an explicitly requested manual label posi
  const result=E.renderTemplate(canvas,labels,w,h,[[255,255,255],[0,0,0]],regions,7,.18,40,3,{[region.id]:{x:1,y:1}});
  assert.ok(!result.drawnRegionIds.includes(region.id));
 });
+test('PDF export finds an automatic label position when the region anchor is outside the region',()=>{
+ const w=20,h=12,labels=new Uint8Array(w*h);
+ for(let y=2;y<=9;y++)for(let x=2;x<=17;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h),region=regions.find(r=>r.color===1);
+ region.anchorX=1;region.anchorY=1;
+ const pdf=new TextDecoder().decode(E.buildPrintPdf(labels,w,h,regions,40,50));
+ assert.match(pdf,/\(2\) Tj/);
+});
+test('PDF export respects a manual label position instead of silently relocating it',()=>{
+ const w=20,h=12,labels=new Uint8Array(w*h);
+ for(let y=2;y<=9;y++)for(let x=2;x<=17;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h),region=regions.find(r=>r.color===1);
+ const pdf=new TextDecoder().decode(E.buildPrintPdf(labels,w,h,regions,40,50,.18,{[region.id]:{x:1,y:1}}));
+ assert.doesNotMatch(pdf,/\(2\) Tj/);
+});
