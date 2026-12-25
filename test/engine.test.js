@@ -82,6 +82,13 @@ test('small adjacent regions choose targets from one stable geometry snapshot',(
  assert.equal(result.remainingSmall,0);
  assert.equal(result.merged,2);
 });
+test('small-region merge resolves a chain into its final viable neighbor in one pass',()=>{
+ const labels=Uint8Array.from([0,1,2,3,3,3,3]);
+ const result=E.mergeSmallRegions(labels,7,1,4,1);
+ assert.deepEqual([...result.labels],[3,3,3,3,3,3,3]);
+ assert.equal(result.merged,3);
+ assert.equal(result.remainingSmall,0);
+});
 test('minimum-region merge is stable when there are no small regions',()=>{const a=Uint8Array.from([0,0,1,1]);const r=E.mergeSmallRegions(a,2,2,1);assert.equal(r.merged,0);assert.deepEqual([...r.labels],[0,0,1,1])});
 
 test('reports isolated regions that cannot meet minimum area',()=>{const r=E.mergeSmallRegions(Uint8Array.from([0,0,0,0]),2,2,9);assert.equal(r.remainingSmall,1)});
