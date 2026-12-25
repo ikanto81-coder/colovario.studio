@@ -50,3 +50,10 @@ test('renderTemplate does not place a label across a neighboring color region',(
  assert.equal(result.drawnLabels,1);
  assert.equal(drawn,1);
 });
+
+test('components can skip pixel-order and interior-distance buffers for fast analysis',()=>{
+ const labels=Uint8Array.from([0,0,1,1]),regions=E.components(labels,4,1,{anchors:false,pixelOrder:false});
+ assert.equal(regions.pixelOrder,undefined);
+ assert.equal(regions.length,2);
+ assert.equal(regions.reduce((sum,r)=>sum+r.area,0),4);
+});

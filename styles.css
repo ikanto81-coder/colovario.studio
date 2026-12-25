@@ -15,3 +15,5 @@
 .editor-row button.active{background:#b84f32;color:#fff;border-color:#b84f32}
 #selectionInfo{margin:4px 0 8px}
 @media(max-width:560px){.editor-row{grid-template-columns:1fr}.editor-row label{margin-top:4px}}
+
+.stage canvas{touch-action:none;user-select:none}

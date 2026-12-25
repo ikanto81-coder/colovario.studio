@@ -9,6 +9,9 @@ Browser-based photo-to-paint-by-numbers prototype with a lightweight Node.js pro
 - Perceptual CIELAB palette quantization runs in a Web Worker.
 - Small connected regions are merged using the physical canvas area threshold.
 - Numbered PNG template preview and export.
+- Interactive connected-region selection and merge into another palette color.
+- Brush-based local recoloring to split or reshape regions, with undo history.
+- Editable palette swatches and physical line-width control.
 - Optional Node.js API for saving, listing, loading and deleting project settings.
 - Bearer-token protection can be enabled for remote API access; local server binds to loopback by default.
 - Automated unit/API tests and GitHub Actions CI.
