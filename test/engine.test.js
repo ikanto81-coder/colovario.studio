@@ -191,3 +191,21 @@ test('organic smoothing is deterministic and does not mutate its input over repe
  assert.deepEqual(labels,original);
  assert.ok([...a].every(v=>v===0||v===1||v===2));
 });
+
+test('organic smoothing preserves complex C contours and a separate one-pixel serpentine path',()=>{
+ const w=21,h=17,labels=new Uint8Array(w*h);
+ // A thick C-shaped contour with a deliberately open center.
+ for(let y=2;y<=11;y++)for(let x=3;x<=4;x++)labels[y*w+x]=1;
+ for(let y=2;y<=3;y++)for(let x=3;x<=12;x++)labels[y*w+x]=1;
+ for(let y=10;y<=11;y++)for(let x=3;x<=12;x++)labels[y*w+x]=1;
+ // A separate, connected, one-pixel-wide path with alternating turns.
+ const path=[[6,14],[7,14],[8,14],[8,13],[8,12],[9,12],[10,12],[10,13],[10,14],[11,14],[12,14],[12,13],[12,12],[13,12],[14,12]];
+ for(const [x,y] of path)labels[y*w+x]=2;
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,2);
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===2).length,1);
+ assert.equal(smoothed[6*w+8],0,'the C contour must keep its open center');
+ assert.equal(smoothed[path[0][1]*w+path[0][0]],2,'the serpentine path start must remain');
+ assert.equal(smoothed[path[path.length-1][1]*w+path[path.length-1][0]],2,'the serpentine path end must remain');
+ assert.ok([...smoothed].every(v=>v===0||v===1||v===2));
+});
