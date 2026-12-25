@@ -154,15 +154,15 @@ test('print PDF has valid byte offsets and a consistent content stream length',(
  const w=8,h=6,labels=new Uint8Array(w*h);
  for(let y=1;y<5;y++)for(let x=1;x<7;x++)labels[y*w+x]=1;
  const regions=E.components(labels,w,h),pdf=new TextDecoder().decode(E.buildPrintPdf(labels,w,h,regions,30,40,.18));
- const startxref=Number(pdf.match(/startxref\\n(\\d+)/)?.[1]);
+ const startxref=Number(pdf.match(/startxref\n(\\d+)/)?.[1]);
  assert.ok(Number.isInteger(startxref)&&startxref>0);
  assert.equal(pdf.slice(startxref,startxref+4),'xref');
- const xrefLines=pdf.slice(startxref).split('\\n'),objectCount=Number(xrefLines[1].split(' ')[1]);
+ const xrefLines=pdf.slice(startxref).split('\n'),objectCount=Number(xrefLines[1].split(' ')[1]);
  for(let id=1;id<objectCount;id++){
   const offset=Number(xrefLines[2+id].slice(0,10));
   assert.ok(pdf.slice(offset).startsWith(id+' 0 obj'),'xref entry '+id+' must point to its object');
  }
- const streamMatch=pdf.match(/<< \\/Length (\\d+) >>\\nstream\\n([\\s\\S]*?)\\nendstream/);
+ const streamMatch=pdf.match(/<< \\/Length (\\d+) >>\nstream\n([\\s\\S]*?)\nendstream/);
  assert.ok(streamMatch,'PDF content stream must exist');
  assert.equal(streamMatch[2].length,Number(streamMatch[1]));
  assert.ok(pdf.includes('0.51 w'),'PDF line width must preserve the requested physical width');
