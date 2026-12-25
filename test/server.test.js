@@ -19,3 +19,17 @@ test('project API stores settings and a JPEG asset, updates, reads and deletes i
  const removed=await fetch(base+'/api/projects/'+id,{method:'DELETE'});assert.equal(removed.status,200);
  const missing=await fetch(base+'/api/projects/'+id+'/image');assert.equal(missing.status,404);const missingTemplate=await fetch(base+'/api/projects/'+id+'/template');assert.equal(missingTemplate.status,404);
 }));
+
+test('project API accepts combined image and template assets within their individual limits',async()=>withServer(async base=>{
+ const image=Buffer.alloc(2.3*1024*1024);image.set([0xff,0xd8,0xff]);
+ const template=Buffer.alloc(1.1*1024*1024);
+ const body=JSON.stringify({title:'Large project assets',imageData:'data:image/jpeg;base64,'+image.toString('base64'),templateData:template.toString('base64'),templateMeta:{width:1100,height:1000,palette:[[255,255,255]],labelPositions:{}},settings:{}});
+ assert.ok(Buffer.byteLength(body)>4*1024*1024);
+ const response=await fetch(base+'/api/projects',{method:'POST',headers:{'content-type':'application/json'},body});
+ assert.equal(response.status,201);
+ const {item}=await response.json();
+ assert.equal(item.hasImage,true);
+ assert.equal(item.hasTemplate,true);
+ const removed=await fetch(base+'/api/projects/'+item.id,{method:'DELETE'});
+ assert.equal(removed.status,200);
+}));
