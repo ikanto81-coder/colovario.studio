@@ -22,13 +22,17 @@ $('demo').addEventListener('click',demo);
 $('reset').addEventListener('click',()=>{loadSequence++;cancelWorker();state.source=null;state.labels=null;state.regionIds=null;state.processed=false;state.undoStack=[];state.selectedRegion=null;state.paintMode=false;state.painting=false;$('preview').style.cursor='default';$('imageFile').value='';$('imageInfo').textContent='Henüz görsel seçilmedi';$('preview').hidden=true;$('empty').hidden=false;$('palette').innerHTML='<span class="hint">Şablon oluşturulduğunda renkler burada listelenir.</span>';$('summary').textContent='';$('downloadPng').disabled=true;$('regionEditor').hidden=true;setMessage('Çalışma alanı sıfırlandı.')});
 function rgbHex(c){return '#'+c.map(v=>Number(v).toString(16).padStart(2,'0')).join('')}
 function renderPalette(){$('palette').innerHTML=state.palette.map((c,i)=>'<div class="swatch"><button type="button" class="swatch-select'+(i===state.selectedPaletteColor?' selected':'')+'" data-select-color="'+i+'"><canvas class="swatch-color" width="48" height="32" aria-hidden="true"></canvas><strong>'+(i+1)+'</strong></button><input type="color" class="swatch-edit" data-edit-color="'+i+'" value="'+rgbHex(c)+'" aria-label="Renk '+(i+1)+' rengini düzenle"></div>').join('');$('palette').querySelectorAll('canvas[data-color],canvas.swatch-color').forEach(canvas=>{const button=canvas.closest('[data-select-color]'),c=state.palette[Number(button.dataset.selectColor)],ctx=canvas.getContext('2d');ctx.fillStyle='rgb('+c.join(',')+')';ctx.fillRect(0,0,48,32)})}
-function prepareCanvas(source,ratio,mode){
+function prepareCanvas(source,ratio,mode,focalX=.5,focalY=.5,zoom=1){
  const maxPixels=600000,maxSide=1000,[cmW,cmH]=dims();let a=cmW,b=cmH;while(b){const t=a%b;a=b;b=t}const unitW=cmW/a,unitH=cmH/a;
  const factor=Math.max(1,Math.floor(Math.min(maxSide/unitW,maxSide/unitH,Math.sqrt(maxPixels/(unitW*unitH))))),w=unitW*factor,h=unitH*factor;
  const out=document.createElement('canvas');out.width=w;out.height=h;const ctx=out.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
  const sw=source.width,sh=source.height,sourceRatio=sw/sh;
- if(mode==='cover'){let sx=0,sy=0,cw=sw,ch=sh;if(sourceRatio>ratio){cw=sh*ratio;sx=(sw-cw)/2}else{ch=sw/ratio;sy=(sh-ch)/2}ctx.drawImage(source,sx,sy,cw,ch,0,0,w,h)}
- else{const scale=Math.min(w/sw,h/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh)}
+ if(mode==='cover'){
+  let cw=sw,ch=sh;if(sourceRatio>ratio)cw=sh*ratio;else ch=sw/ratio;
+  const z=Math.max(1,Math.min(2,Number(zoom)||1));cw/=z;ch/=z;
+  const fx=Math.max(0,Math.min(1,Number(focalX))),fy=Math.max(0,Math.min(1,Number(focalY)));
+  const sx=(sw-cw)*fx,sy=(sh-ch)*fy;ctx.drawImage(source,sx,sy,cw,ch,0,0,w,h);
+ }else{const scale=Math.min(w/sw,h/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh)}
  return out;
 }
 function saveUndo(){
@@ -83,7 +87,7 @@ async function generate(){
  if(!state.source){setMessage('Önce fotoğraf yükleyin veya örnek görseli seçin.','error');return}
  setBusy(true);setMessage('Görsel tuval oranına uyarlanıyor; renk ve bölge analizi arka planda çalışacak…');
  try{
-  const [cmW,cmH]=dims(),working=prepareCanvas(state.source,cmW/cmH,$('fitMode').value);
+  const [cmW,cmH]=dims(),working=prepareCanvas(state.source,cmW/cmH,$('fitMode').value,Number($('cropX').value)/100,Number($('cropY').value)/100,Number($('zoom').value)/100);
   const pixels=working.getContext('2d',{willReadFrequently:true}).getImageData(0,0,working.width,working.height).data;
   const minMm=Number($('minArea').value),minPixels=Math.max(1,minMm*(working.width/(cmW*10))*(working.height/(cmH*10)));
   if(activeWorker)activeWorker.terminate();
@@ -94,7 +98,7 @@ async function generate(){
  }catch(e){console.error(e);setMessage('İşlem başlatılamadı: '+e.message,'error');setBusy(false)}
 }
 $('generate').addEventListener('click',generate);
-['canvasSize','fitMode','colorCount','minArea','lineWidth'].forEach(id=>$(id).addEventListener('change',()=>{if(activeWorker){cancelWorker();setMessage('Ayarlar değişti; işlem iptal edildi. Yeniden oluşturun.')}if(state.processed){state.processed=false;$('downloadPng').disabled=true;setMessage('Ayar değişti. Yeni ayarlarla şablonu yeniden oluşturun.')}}));
+['canvasSize','fitMode','colorCount','minArea','lineWidth','cropX','cropY','zoom'].forEach(id=>$(id).addEventListener('change',()=>{if(activeWorker){cancelWorker();setMessage('Ayarlar değişti; işlem iptal edildi. Yeniden oluşturun.')}if(state.processed){state.processed=false;$('downloadPng').disabled=true;setMessage('Ayar değişti. Yeni ayarlarla şablonu yeniden oluşturun.')}}));
 
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 $('downloadPng').addEventListener('click',()=>{if(!state.processed)return;$('preview').toBlob(b=>{if(b)download('colovario-numbered-template.png',b)},'image/png')});
@@ -118,5 +122,10 @@ $('mergeRegion').addEventListener('click',()=>{if(!state.selectedRegion)return;c
 $('undo').addEventListener('click',()=>{const previous=state.undoStack.pop();if(!previous)return;state.labels=previous.labels;state.palette=previous.palette;rebuildRegionIndex();renderCurrentTemplate()});
 $('brushSize').addEventListener('input',e=>$('brushValue').textContent=e.target.value+' px');
 $('paintColor').addEventListener('change',e=>{state.selectedPaletteColor=Number(e.target.value)});
+function updateCropControls(){$('cropControls').hidden=$('fitMode').value!=='cover'}
+$('fitMode').addEventListener('change',updateCropControls);updateCropControls();
+$('cropX').addEventListener('input',e=>$('cropXValue').textContent=e.target.value+'%');
+$('cropY').addEventListener('input',e=>$('cropYValue').textContent=e.target.value+'%');
+$('zoom').addEventListener('input',e=>$('zoomValue').textContent=e.target.value+'%');
 $('loadProjects').addEventListener('click',loadProjects);
 })();
