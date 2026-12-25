@@ -1,9 +1,10 @@
 'use strict';
 (function(root){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const SRGB_TO_LINEAR=Float64Array.from({length:256},(_,i)=>{const v=i/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});
 function rgbToLab(r,g,b){
- const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};
- let R=f(r),G=f(g),B=f(b),x=(R*.4124564+G*.3575761+B*.1804375)/.95047,y=(R*.2126729+G*.7151522+B*.072175)/1,z=(R*.0193339+G*.119192+B*.9503041)/1.08883;
+ const R=SRGB_TO_LINEAR[Math.max(0,Math.min(255,Math.round(r)))],G=SRGB_TO_LINEAR[Math.max(0,Math.min(255,Math.round(g)))],B=SRGB_TO_LINEAR[Math.max(0,Math.min(255,Math.round(b)))];
+ const x=(R*.4124564+G*.3575761+B*.1804375)/.95047,y=(R*.2126729+G*.7151522+B*.072175)/1,z=(R*.0193339+G*.119192+B*.9503041)/1.08883;
  const t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116,fx=t(x),fy=t(y),fz=t(z);
  return [116*fy-16,500*(fx-fy),200*(fy-fz)];
 }
@@ -67,7 +68,12 @@ function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
   for(const region of regions){
    if(region.area>=minArea)continue;
    const border=new Map();
-   for(let i=region.start;i<region.start+region.area;i++){const p=order[i],x=p%w,y=(p/w)|0;for(const q of [x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1])if(q>=0&&labels[q]!==region.color){const c=labels[q];border.set(c,(border.get(c)||0)+1)}}
+   for(let i=region.start;i<region.start+region.area;i++){const p=order[i],x=p%w,y=(p/w)|0;
+    if(x>0){const c=labels[p-1];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
+    if(x+1<w){const c=labels[p+1];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
+    if(y>0){const c=labels[p-w];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
+    if(y+1<h){const c=labels[p+w];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
+   }
    if(!border.size)continue;
    let target=-1,best=-1;for(const [c,count] of border)if(count>best){best=count;target=c}
    if(target>=0){for(let i=region.start;i<region.start+region.area;i++)labels[order[i]]=target;merged++;changed=true}

@@ -2,7 +2,7 @@ import {prepareCanvas,downloadBlob,canvasPoint,rgbToHex} from './modules/image-c
 import {createProjectApi} from './modules/project-api.mjs';
 'use strict';
 (()=>{
-const $=id=>document.getElementById(id),state={source:null,width:0,height:0,labels:null,regionIds:null,palette:[],regions:[],processed:false,selectedRegion:null,selectedPaletteColor:0,paintMode:false,labelMode:false,labelPositions:{},lastRenderStats:null,painting:false,undoStack:[]};let activeWorker=null,loadSequence=0;
+const $=id=>document.getElementById(id),state={source:null,width:0,height:0,labels:null,regionIds:null,palette:[],regions:[],processed:false,selectedRegion:null,selectedPaletteColor:0,paintMode:false,labelMode:false,labelPositions:{},lastRenderStats:null,generationStats:null,painting:false,undoStack:[]};let activeWorker=null,loadSequence=0;
 function cancelWorker(){if(activeWorker){activeWorker.terminate();activeWorker=null;setBusy(false)}}
 const setMessage=(text,type='')=>{$('message').textContent=text;$('message').className='notice'+(type?' '+type:'')};
 const dims=()=> $('canvasSize').value.split('x').map(Number);
@@ -66,7 +66,7 @@ function renderCurrentTemplate(){
  $('preview').hidden=false;$('empty').hidden=true;state.processed=true;$('downloadPng').disabled=false;$('downloadHighRes').disabled=false;$('downloadPdf').disabled=false;
  renderPalette();renderEditor();
  $('imageInfo').textContent=state.width+' × '+state.height+' px · düzenlenebilir şablon';
- $('summary').textContent=state.regions.length+' bağlantılı bölge · '+state.palette.length+' renk · '+renderStats.skippedLabels+' numara gösterilemedi';
+ const mergeStats=state.generationStats;$('summary').textContent=state.regions.length+' bağlantılı bölge · '+state.palette.length+' renk · '+renderStats.skippedLabels+' numara gösterilemedi'+(mergeStats?' · '+mergeStats.mergedCount+' küçük bölge birleştirildi · '+mergeStats.remainingSmall+' küçük bölge kaldı':'');
  if(renderStats.skippedLabels)setMessage('Bazı bölgeler için numara yerleşimi güvenli bulunmadığından atlandı.','warning');
  else setMessage('Şablon güncellendi.','success');
  return renderStats;
@@ -75,7 +75,7 @@ function finishGeneration(data){
  if(data.error)throw new Error(data.error);
  state.labels=new Uint8Array(data.labels);state.regionIds=new Uint32Array(data.regionIds);
  state.palette=data.palette;state.regions=data.regions;state.width=data.width;state.height=data.height;
- state.labelPositions={};state.labelMode=false;state.lastRenderStats=null;state.undoStack=[];renderCurrentTemplate();
+ state.labelPositions={};state.labelMode=false;state.lastRenderStats=null;state.generationStats={mergedCount:data.mergedCount||0,remainingSmall:data.remainingSmall||0};state.undoStack=[];renderCurrentTemplate();
 }
 async function generate(){
  if(!state.source){setMessage('Önce fotoğraf yükleyin veya örnek görseli seçin.','error');return}
