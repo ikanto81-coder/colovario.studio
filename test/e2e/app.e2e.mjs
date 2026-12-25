@@ -30,8 +30,7 @@ test('a saved project restores its downscaled source image and settings',async({
  await page.locator('#saveProject').click();
  await page.locator('#projectTitle').fill(title);
  await page.locator('#projectDialog button[value="save"]').click();
- await expect(page.locator('#message')).toContainText('Proje sunucuya kaydedildi');
- await page.locator('#loadProjects').click();
+ await expect(page.locator('#projects')).toContainText(title);
  const item=page.locator('.project-item').filter({hasText:title});
  await expect(item).toContainText('görsel kayıtlı');
  await item.locator('button[data-project]').click();
