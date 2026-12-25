@@ -147,7 +147,8 @@ function validateRegionDimensions(regions,w,h,canvasWidthCm,canvasHeightCm,maxWi
   return {id:region.id,widthMm:(bounds.maxX-bounds.minX+1)*pxWidthMm,heightMm:(bounds.maxY-bounds.minY+1)*pxHeightMm};
  });
 }
-function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
+function mergeSmallRegions(labels,w,h,minArea,maxPasses=8,palette=null){
+ const paletteLabs=Array.isArray(palette)?palette.map(rgb=>rgbToLab(rgb[0],rgb[1],rgb[2])):null;
  let merged=0;
  for(let pass=0;pass<maxPasses;pass++){
   let changed=false;const regions=components(labels,w,h,{anchors:false}),order=regions.pixelOrder;regions.sort((a,b)=>a.area-b.area);
@@ -161,7 +162,12 @@ function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
     if(y+1<h){const c=labels[p+w];if(c!==region.color)border.set(c,(border.get(c)||0)+1)}
    }
    if(!border.size)continue;
-   let target=-1,best=-1;for(const [c,count] of border)if(count>best){best=count;target=c}
+   let target=-1,bestScore=-Infinity;
+   for(const [c,count] of border){
+    const distance=paletteLabs&&paletteLabs[region.color]&&paletteLabs[c]?Math.sqrt(labDist(paletteLabs[region.color],paletteLabs[c])):0;
+    const score=count/(1+distance/40);
+    if(score>bestScore){bestScore=score;target=c}
+   }
    if(target>=0){for(let i=region.start;i<region.start+region.area;i++)labels[order[i]]=target;merged++;changed=true}
   }
   if(!changed)break;
