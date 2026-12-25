@@ -80,7 +80,7 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    for(const [value,count] of counts)if(count>best&&(orthogonal.get(value)||0)>=2){candidate=value;best=count}
    if(candidate>=0){
     const sameNeighbors=neighbors.filter(q=>current[q]===color);
-    if(sameNeighbors.length===1)continue;
+    if(sameNeighbors.length>0&&sameNeighbors.length<=2)continue;
     if(sameNeighbors.length>1){
      const visited=new Set([p]),queue=[sameNeighbors[0]];
      visited.add(sameNeighbors[0]);
