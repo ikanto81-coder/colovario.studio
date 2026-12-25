@@ -44,7 +44,10 @@ function components(labels,w,h,options={}){
    let distanceTail=0;
    for(let i=0;i<tail;i++){
     const p=queue[i],x=p%w,y=(p/w)|0;
-    if(x===0||x===w-1||y===0||y===h-1||labels[p-1]!==color||labels[p+1]!==color||labels[p-w]!==color||labels[p+w]!==color){depth[p]=1;distanceQueue[distanceTail++]=p}
+    const boundary=x===0||x===w-1||y===0||y===h-1||
+     (x>0&&labels[p-1]!==color)||(x+1<w&&labels[p+1]!==color)||
+     (y>0&&labels[p-w]!==color)||(y+1<h&&labels[p+w]!==color);
+    if(boundary){depth[p]=1;distanceQueue[distanceTail++]=p}
    }
    anchor=distanceQueue[0];anchorDepth=1;let distanceHead=0;
    while(distanceHead<distanceTail){
@@ -211,16 +214,30 @@ function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidth
  const placed=[];
  for(const r of regions.slice().sort((a,b)=>b.area-a.area)){
   if(r.area<12)continue;
-  const manual=labelPositions&&labelPositions[r.id],anchorX=Number(manual?.x??r.anchorX),anchorY=Number(manual?.y??r.anchorY);if(!Number.isFinite(anchorX)||!Number.isFinite(anchorY))continue;
-  const number=String(r.color+1),font=clamp(Math.sqrt(r.area)*Math.min(px,py)*.34,5,24),textWidth=font*.62*number.length,cx=(anchorX+.5)*px,cy=pageH-(anchorY+.5)*py;
-  const box={left:cx-textWidth/2-1,right:cx+textWidth/2+1,bottom:cy-font*.65-1,top:cy+font*.65+1};
-  if(box.left<0||box.bottom<0||box.right>pageW||box.top>pageH)continue;
-  const minX=Math.max(0,Math.floor(box.left/px)),maxX=Math.min(w-1,Math.ceil(box.right/px)-1),minY=Math.max(0,Math.floor(h-box.top/py)),maxY=Math.min(h-1,Math.ceil(h-box.bottom/py)-1);
-  let inside=true;for(let y=minY;y<=maxY&&inside;y++)for(let x=minX;x<=maxX;x++)if(labels[y*w+x]!==r.color){inside=false;break}
-  if(!inside)continue;
-  if(placed.some(p=>box.left<p.right&&box.right>p.left&&box.bottom<p.top&&box.top>p.bottom))continue;
-  placed.push(box);
-  commands.push(`BT /F1 ${fmt(font)} Tf 1 0 0 1 ${fmt(cx-textWidth/2)} ${fmt(cy-font*.35)} Tm (${number}) Tj ET`);
+  const manual=labelPositions&&labelPositions[r.id],hasManual=manual&&Number.isFinite(manual.x)&&Number.isFinite(manual.y);
+  const anchor=hasManual?{x:manual.x,y:manual.y}:{x:r.anchorX,y:r.anchorY};
+  if(!Number.isFinite(anchor.x)||!Number.isFinite(anchor.y))continue;
+  const number=String(r.color+1),font=clamp(Math.sqrt(r.area)*Math.min(px,py)*.34,5,24),textWidth=font*.62*number.length;
+  const makeBox=point=>{const cx=(point.x+.5)*px,cy=pageH-(point.y+.5)*py;return {cx,cy,box:{left:cx-textWidth/2-1,right:cx+textWidth/2+1,bottom:cy-font*.65-1,top:cy+font*.65+1}}};
+  const candidates=[anchor];
+  if(!hasManual&&regions.pixelOrder){
+   const step=Math.max(1,Math.floor(r.area/96)),seen=new Set([anchor.x+','+anchor.y]),sampled=[];
+   for(let i=Math.floor(step/2);i<r.area;i+=step){const p=regions.pixelOrder[r.start+i],point={x:p%w,y:(p/w)|0},key=point.x+','+point.y;if(!seen.has(key)){seen.add(key);sampled.push(point)}}
+   sampled.sort((a,b)=>(a.x-anchor.x)**2+(a.y-anchor.y)**2-((b.x-anchor.x)**2+(b.y-anchor.y)**2));
+   candidates.push(...sampled);
+  }
+  let chosen=null;
+  for(const point of candidates){
+   const {cx,cy,box}=makeBox(point);
+   if(box.left<0||box.bottom<0||box.right>pageW||box.top>pageH)continue;
+   const minX=Math.max(0,Math.floor(box.left/px)),maxX=Math.min(w-1,Math.ceil(box.right/px)-1),minY=Math.max(0,Math.floor(h-box.top/py)),maxY=Math.min(h-1,Math.ceil(h-box.bottom/py)-1);
+   let inside=true;for(let y=minY;y<=maxY&&inside;y++)for(let x=minX;x<=maxX;x++)if(labels[y*w+x]!==r.color){inside=false;break}
+   if(!inside||placed.some(p=>box.left<p.right&&box.right>p.left&&box.bottom<p.top&&box.top>p.bottom))continue;
+   chosen={cx,cy,box};break;
+  }
+  if(!chosen)continue;
+  placed.push(chosen.box);
+  commands.push(`BT /F1 ${fmt(font)} Tf 1 0 0 1 ${fmt(chosen.cx-textWidth/2)} ${fmt(chosen.cy-font*.35)} Tm (${number}) Tj ET`);
  }
  commands.push('Q');
  const stream=commands.join('\n'),objects=[
