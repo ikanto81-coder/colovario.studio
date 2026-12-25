@@ -73,6 +73,15 @@ test('maximum physical region dimensions are reported for manual splitting',asyn
  await expect(page.locator('#summary')).toContainText('bölge maksimum ölçüyü aşıyor',{timeout:60000});
  await expect(page.locator('#message')).toContainText('Fırça moduyla');
 });
+test('minimum physical region dimensions are reported for undersized regions',async({page})=>{
+ await page.goto('/');
+ await page.locator('#demo').click();
+ await page.locator('#minWidthMm').fill('400');
+ await page.locator('#minHeightMm').fill('500');
+ await page.locator('#generate').click();
+ await expect(page.locator('#summary')).toContainText('bölge minimum ölçünün altında',{timeout:60000});
+ await expect(page.locator('#message')).toContainText('minimum fiziksel genişlik/yükseklik');
+});
 test('mobile workspace and physical dimension controls fit a 320px viewport',async({page})=>{
  await page.setViewportSize({width:320,height:740});
  await page.goto('/');
