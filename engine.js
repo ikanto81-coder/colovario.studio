@@ -96,14 +96,15 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
   const initial=components(labels,w,h,{anchors:false,pixelOrder:true});
   for(const region of initial){
    if(region.area<3)continue;
-   let hasJunction=false;
+   // Protect thin branches locally, even when they belong to a larger component
+   // that contains a junction elsewhere. Component-wide protection misses these
+   // appendages and allows smoothing to erase their narrow necks.
    for(let i=region.start;i<region.start+region.area;i++){
     const p=initial.pixelOrder[i],x=p%w,y=(p/w)|0;
     const degree=(x>0&&labels[p-1]===region.color?1:0)+(x+1<w&&labels[p+1]===region.color?1:0)+
      (y>0&&labels[p-w]===region.color?1:0)+(y+1<h&&labels[p+w]===region.color?1:0);
-    if(degree>=3){hasJunction=true;break}
+    if(degree<=2)protectedThin[p]=1;
    }
-   if(!hasJunction)for(let i=region.start;i<region.start+region.area;i++)protectedThin[initial.pixelOrder[i]]=1;
   }
  }
  for(let pass=0;pass<rounds;pass++){
