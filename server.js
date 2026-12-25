@@ -6,7 +6,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const {DatabaseSync}=require('node:sqlite');
 const ROOT=__dirname,DATA_DIR=path.join(ROOT,'.data'),DB_PATH=path.join(DATA_DIR,'colovario.sqlite'),ASSET_DIR=path.join(DATA_DIR,'assets'),LEGACY_DATA=path.join(DATA_DIR,'projects.json');
-const PORT=Number(process.env.PORT)||3000,HOST=process.env.HOST||'127.0.0.1',API_TOKEN=process.env.API_TOKEN||'',MAX_BODY=4*1024*1024;
+const PORT=Number(process.env.PORT)||3000,HOST=process.env.HOST||'127.0.0.1',API_TOKEN=process.env.API_TOKEN||'',MAX_BODY=6*1024*1024;
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 fsSync.mkdirSync(DATA_DIR,{recursive:true});fsSync.mkdirSync(ASSET_DIR,{recursive:true});
 const db=new DatabaseSync(DB_PATH);
