@@ -11,6 +11,7 @@ export function createProjectApi(requestToken){
   if(!response.ok)throw new Error('API '+response.status);
   return response.json();
  }
+ async function requestBlob(path,options={}){return (await send(path,options)).blob()}
  function clearToken(){token='';sessionStorage.removeItem('colovario-api-token')}
  return {request,requestBlob,clearToken};
 }
