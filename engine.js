@@ -61,6 +61,29 @@ function components(labels,w,h,options={}){
  }
  if(pixelOrder)out.pixelOrder=pixelOrder;return out;
 }
+function smoothRegionBoundaries(labels,w,h,passes=1){
+ if(!labels||labels.length!==w*h)throw new Error('Bölge verisi ve ölçüler eşleşmiyor.');
+ let current=labels;
+ const rounds=clamp(Math.floor(passes),0,3);
+ for(let pass=0;pass<rounds;pass++){
+  const next=current.slice();
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const p=y*w+x,color=current[p],counts=new Map(),orthogonal=new Map();
+   const neighbors=[p-w-1,p-w,p-w+1,p-1,p+1,p+w-1,p+w,p+w+1];
+   for(let i=0;i<neighbors.length;i++){
+    const value=current[neighbors[i]];
+    if(value===color)continue;
+    counts.set(value,(counts.get(value)||0)+1);
+    if(i===1||i===3||i===4||i===6)orthogonal.set(value,(orthogonal.get(value)||0)+1);
+   }
+   let candidate=-1,best=4;
+   for(const [value,count] of counts)if(count>best&&(orthogonal.get(value)||0)>=2){candidate=value;best=count}
+   if(candidate>=0)next[p]=candidate;
+  }
+  current=next;
+ }
+ return current;
+}
 function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
  let merged=0;
  for(let pass=0;pass<maxPasses;pass++){
@@ -165,6 +188,6 @@ function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidth
  pdf+=`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
  return new TextEncoder().encode(pdf);
 }
-const api={rgbToLab,quantize,components,mergeSmallRegions,interiorAnchor,renderTemplate,buildPrintPdf};
+const api={rgbToLab,quantize,components,smoothRegionBoundaries,mergeSmallRegions,interiorAnchor,renderTemplate,buildPrintPdf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ColovarioEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
