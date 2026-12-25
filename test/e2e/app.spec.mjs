@@ -33,10 +33,10 @@ test('a saved project restores its source image, generated template and settings
  await page.goto('/');
  await page.locator('#demo').click();
  await expect(page.locator('#imageInfo')).toContainText('demo');
- await page.locator('#generate').click();
- await expect(page.locator('#downloadPdf')).toBeEnabled({timeout:60000});
  await page.locator('#canvasSize').selectOption('30x40');
  await page.locator('#fitMode').selectOption('contain');
+ await page.locator('#generate').click();
+ await expect(page.locator('#downloadPdf')).toBeEnabled({timeout:60000});
  await page.locator('#saveProject').click();
  await expect(page.locator('#projectDialog')).toBeVisible();
  await page.locator('#projectTitle').fill(title);
