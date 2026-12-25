@@ -64,25 +64,30 @@ function components(labels,w,h,options={}){
  }
  if(pixelOrder)out.pixelOrder=pixelOrder;return out;
 }
+const LOCAL_ADJ4=[10,5,18,33,132,72,160,80],LOCAL_ADJ8=[10,29,18,99,198,72,184,80];
 function localComponentCount(labels,w,h,x,y,color,connectivity){
- const cells=[];
- for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-  if(dx===0&&dy===0)continue;
-  const px=x+dx,py=y+dy;
-  if(px>=0&&py>=0&&px<w&&py<h&&labels[py*w+px]===color)cells.push({x:px,y:py,seen:false});
- }
+ const p=y*w+x;
+ let mask=0;
+ if(x>0&&y>0&&labels[p-w-1]===color)mask|=1;
+ if(y>0&&labels[p-w]===color)mask|=2;
+ if(x+1<w&&y>0&&labels[p-w+1]===color)mask|=4;
+ if(x>0&&labels[p-1]===color)mask|=8;
+ if(x+1<w&&labels[p+1]===color)mask|=16;
+ if(x>0&&y+1<h&&labels[p+w-1]===color)mask|=32;
+ if(y+1<h&&labels[p+w]===color)mask|=64;
+ if(x+1<w&&y+1<h&&labels[p+w+1]===color)mask|=128;
+ const adjacency=connectivity===8?LOCAL_ADJ8:LOCAL_ADJ4;
  let count=0;
- for(const cell of cells){
-  if(cell.seen)continue;
+ while(mask){
   count++;
-  const queue=[cell];cell.seen=true;
-  for(let head=0;head<queue.length;head++){
-   const current=queue[head];
-   for(const next of cells){
-    if(next.seen)continue;
-    const dx=Math.abs(next.x-current.x),dy=Math.abs(next.y-current.y);
-    if((connectivity===8?Math.max(dx,dy)===1:dx+dy===1)){next.seen=true;queue.push(next)}
-   }
+  let frontier=mask&-mask;
+  mask^=frontier;
+  while(frontier){
+   const bit=frontier&-frontier;
+   frontier^=bit;
+   const index=31-Math.clz32(bit),connected=adjacency[index]&mask;
+   mask&=~connected;
+   frontier|=connected;
   }
  }
  return count;
@@ -133,19 +138,22 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    }
   }
  }
+ const neighborOffsets=[-w-1,-w,-w+1,-1,1,w-1,w,w+1];
+ const neighborValues=new Uint8Array(8),neighborCounts=new Uint8Array(8),orthogonalCounts=new Uint8Array(8);
  for(let pass=0;pass<rounds;pass++){
   const next=current.slice();
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-   const p=y*w+x,color=current[p],counts=new Map(),orthogonal=new Map();
-   const neighbors=[p-w-1,p-w,p-w+1,p-1,p+1,p+w-1,p+w,p+w+1];
-   for(let i=0;i<neighbors.length;i++){
-    const value=current[neighbors[i]];
+   const p=y*w+x,color=current[p];let uniqueCount=0;
+   for(let i=0;i<8;i++){
+    const value=current[p+neighborOffsets[i]];
     if(value===color)continue;
-    counts.set(value,(counts.get(value)||0)+1);
-    if(i===1||i===3||i===4||i===6)orthogonal.set(value,(orthogonal.get(value)||0)+1);
+    let slot=0;while(slot<uniqueCount&&neighborValues[slot]!==value)slot++;
+    if(slot===uniqueCount){neighborValues[slot]=value;neighborCounts[slot]=0;orthogonalCounts[slot]=0;uniqueCount++}
+    neighborCounts[slot]++;
+    if(i===1||i===3||i===4||i===6)orthogonalCounts[slot]++;
    }
    let candidate=-1,best=4;
-   for(const [value,count] of counts)if(count>best&&(orthogonal.get(value)||0)>=2){candidate=value;best=count}
+   for(let i=0;i<uniqueCount;i++)if(neighborCounts[i]>best&&orthogonalCounts[i]>=2){candidate=neighborValues[i];best=neighborCounts[i]}
    if(candidate>=0){
     // Preserve complete one-pixel paths and loops across every smoothing pass.
     if(protectedThin[p])continue;
