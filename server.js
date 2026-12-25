@@ -26,7 +26,7 @@ function cleanSettings(raw){
  imageWidth:Number.isInteger(raw.imageWidth)?Math.max(0,Math.min(1200,raw.imageWidth)):0,imageHeight:Number.isInteger(raw.imageHeight)?Math.max(0,Math.min(1200,raw.imageHeight)):0};
 }
 function fromRow(row){return row?{id:row.id,title:row.title,createdAt:row.created_at,updatedAt:row.updated_at,settings:JSON.parse(row.settings_json),hasImage:Boolean(row.image_file),imageFile:row.image_file||null,hasTemplate:Boolean(row.template_file),templateFile:row.template_file||null,templateMeta:row.template_meta_json?JSON.parse(row.template_meta_json):null}:null}
-function publicProject(row){const item=fromRow(row);if(item){delete item.imageFile;delete item.templateFile}return item}
+function publicProject(row,includeTemplateMeta=false){const item=fromRow(row);if(item){delete item.imageFile;delete item.templateFile;if(!includeTemplateMeta)delete item.templateMeta}return item}
 function getRow(id){return db.prepare('SELECT * FROM projects WHERE id=?').get(id)||null}
 function readStore(){return db.prepare('SELECT * FROM projects ORDER BY updated_at DESC').all().map(fromRow)}
 function migrateLegacy(){
@@ -81,14 +81,14 @@ async function api(req,res,url){
    excess=db.prepare('SELECT id,image_file,template_file FROM projects ORDER BY updated_at DESC LIMIT -1 OFFSET 100').all();for(const row of excess)db.prepare('DELETE FROM projects WHERE id=?').run(row.id);db.exec('COMMIT')}
   catch(error){try{db.exec('ROLLBACK')}catch{}await removeImage(imageFile);await removeAsset(template?.name);throw error}
   for(const row of excess){await removeImage(row.image_file).catch(()=>{});await removeAsset(row.template_file).catch(()=>{})}
-  return send(res,201,{item:publicProject(getRow(id))});
+  return send(res,201,{item:publicProject(getRow(id),true)});
  }
  const templateMatch=url.pathname.match(/^\/api\/projects\/([a-f0-9-]{36})\/template$/i);
  if(templateMatch&&req.method==='GET'){const row=getRow(templateMatch[1]);if(!row)return send(res,404,{error:'Proje bulunamadı.'});if(!row.template_file)return send(res,404,{error:'Projede kayıtlı şablon yok.'});const name=path.basename(row.template_file);if(name!==row.template_file)return send(res,404,{error:'Şablon bulunamadı.'});const bytes=await fs.readFile(path.join(ASSET_DIR,name)).catch(error=>{if(error.code==='ENOENT')return null;throw error});return bytes?sendBuffer(res,200,'application/octet-stream',bytes):send(res,404,{error:'Şablon dosyası bulunamadı.'})}
  const imageMatch=url.pathname.match(/^\/api\/projects\/([a-f0-9-]{36})\/image$/i);
  if(imageMatch&&req.method==='GET'){const row=getRow(imageMatch[1]);if(!row)return send(res,404,{error:'Proje bulunamadı.'});if(!row.image_file)return send(res,404,{error:'Projede kayıtlı görsel yok.'});const name=path.basename(row.image_file);if(name!==row.image_file)return send(res,404,{error:'Görsel bulunamadı.'});const bytes=await fs.readFile(path.join(ASSET_DIR,name)).catch(error=>{if(error.code==='ENOENT')return null;throw error});return bytes?sendBuffer(res,200,'image/jpeg',bytes):send(res,404,{error:'Görsel dosyası bulunamadı.'})}
  const match=url.pathname.match(/^\/api\/projects\/([a-f0-9-]{36})$/i);
- if(match&&req.method==='GET'){const row=getRow(match[1]);return row?send(res,200,{item:publicProject(row)}):send(res,404,{error:'Proje bulunamadı.'})}
+ if(match&&req.method==='GET'){const row=getRow(match[1]);return row?send(res,200,{item:publicProject(row,true)}):send(res,404,{error:'Proje bulunamadı.'})}
  if(match&&req.method==='PUT'){
   const data=await bodyJson(req),row=getRow(match[1]);if(!row)return send(res,404,{error:'Proje bulunamadı.'});
   const title=data.title===undefined?row.title:validTitle(data.title),settings=data.settings===undefined?JSON.parse(row.settings_json):cleanSettings(data.settings);let imageFile=row.image_file,newImage=null,templateFile=row.template_file,newTemplate=null,templateMeta=row.template_meta_json;
@@ -99,7 +99,7 @@ async function api(req,res,url){
   }catch(error){await removeImage(newImage);await removeAsset(newTemplate?.name);throw error}
   if(row.image_file&&row.image_file!==imageFile)await removeImage(row.image_file).catch(()=>{});
   if(row.template_file&&row.template_file!==templateFile)await removeAsset(row.template_file).catch(()=>{});
-  return send(res,200,{item:publicProject(getRow(match[1]))});
+  return send(res,200,{item:publicProject(getRow(match[1]),true)});
  }
  if(match&&req.method==='DELETE'){const row=getRow(match[1]);if(!row)return send(res,404,{error:'Proje bulunamadı.'});db.prepare('DELETE FROM projects WHERE id=?').run(match[1]);await removeImage(row.image_file).catch(()=>{});await removeAsset(row.template_file).catch(()=>{});return send(res,200,{deleted:true})}
  return send(res,404,{error:'API endpoint bulunamadı.'});
