@@ -33,7 +33,7 @@ function migrateLegacy(){
  if(!fsSync.existsSync(LEGACY_DATA))return;
  let legacy=[];try{const parsed=JSON.parse(fsSync.readFileSync(LEGACY_DATA,'utf8'));if(Array.isArray(parsed))legacy=parsed}catch(error){process.stderr.write('Legacy project migration skipped: '+error.message+'\n');return}
  const insert=db.prepare('INSERT OR IGNORE INTO projects(id,title,created_at,updated_at,settings_json,image_file,template_file,template_meta_json) VALUES(?,?,?,?,?,?,?,?)');db.exec('BEGIN IMMEDIATE');
- try{for(const item of legacy){if(!item||typeof item.id!=='string'||typeof item.title!=='string')continue;insert.run(item.id,item.title,item.createdAt||new Date().toISOString(),item.updatedAt||new Date().toISOString(),JSON.stringify(cleanSettings(item.settings)),null)}
+ try{for(const item of legacy){if(!item||typeof item.id!=='string'||typeof item.title!=='string')continue;insert.run(item.id,item.title,item.createdAt||new Date().toISOString(),item.updatedAt||new Date().toISOString(),JSON.stringify(cleanSettings(item.settings)),null,null,null)}
  db.exec('COMMIT');fsSync.renameSync(LEGACY_DATA,LEGACY_DATA+'.migrated')}catch(error){db.exec('ROLLBACK');throw error}
 }
 migrateLegacy();
