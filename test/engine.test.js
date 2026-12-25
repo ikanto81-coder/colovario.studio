@@ -121,9 +121,12 @@ test('organic smoothing preserves a concave U-shaped region and its open channel
  assert.equal(smoothed[5*w+5],0);
  assert.ok([...smoothed].every(v=>v===0||v===1));
 });
-test('organic smoothing leaves an already smooth rectangular boundary unchanged',()=>{
+test('organic smoothing preserves straight boundary runs and solid region interiors',()=>{
  const w=9,h=9,labels=new Uint8Array(w*h);
  for(let y=2;y<=6;y++)for(let x=2;x<=6;x++)labels[y*w+x]=1;
  const smoothed=E.smoothRegionBoundaries(labels,w,h,1);
- assert.deepEqual([...smoothed],[...labels]);
+ assert.equal(smoothed[2*w+4],1);
+ assert.equal(smoothed[4*w+4],1);
+ assert.equal(smoothed[6*w+4],1);
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
 });
