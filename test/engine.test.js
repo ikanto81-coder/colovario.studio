@@ -15,6 +15,13 @@ test('organic boundary smoothing rounds isolated pixel corners without deleting 
  assert.equal(smoothed[11],1);
  assert.equal(labels[6],1);
 });
+test('organic boundary smoothing preserves a one-pixel bridge between region halves',()=>{
+ const labels=new Uint8Array(15);
+ for(let x=0;x<5;x++)labels[5+x]=1;
+ const smoothed=E.smoothRegionBoundaries(labels,5,3,1);
+ assert.equal(smoothed[7],1);
+ assert.equal(E.components(smoothed,5,3).filter(r=>r.color===1).length,1);
+});
 test('small isolated component is merged into the strongest adjacent color',()=>{const a=Uint8Array.from([0,0,1,0,0,0,0,0,0]),r=E.mergeSmallRegions(a,3,3,2);assert.equal(r.labels[2],0);assert.equal(r.merged,1)});
 test('renderTemplate produces a canvas with nonzero dimensions',()=>{const canvas={getContext(){return {fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){}}}};E.renderTemplate(canvas,Uint8Array.from([0,0,1,1]),2,2,[[255,0,0],[0,0,255]],E.components(Uint8Array.from([0,0,1,1]),2,2));assert.equal(canvas.width,6);assert.equal(canvas.height,6)});
 
