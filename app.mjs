@@ -122,4 +122,5 @@ $('cropX').addEventListener('input',e=>$('cropXValue').textContent=e.target.valu
 $('cropY').addEventListener('input',e=>$('cropYValue').textContent=e.target.value+'%');
 $('zoom').addEventListener('input',e=>$('zoomValue').textContent=e.target.value+'%');
 $('loadProjects').addEventListener('click',loadProjects);
+window.__colovarioDebug=()=>({processed:state.processed,width:state.width,height:state.height,labels:state.labels?.length,regionIds:state.regionIds?.length,regions:state.regions.length,palette:state.palette.length,selectedRegion:state.selectedRegion,paintMode:state.paintMode});
 })();
