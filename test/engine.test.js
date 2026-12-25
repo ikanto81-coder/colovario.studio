@@ -361,3 +361,31 @@ test('organic smoothing preserves a thin branch attached to a larger organic bod
  for(const [x,y] of branch)assert.equal(smoothed[y*w+x],1,'attached thin branch pixel must survive at '+x+','+y);
  assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
 });
+
+
+test('geometry metrics report exact area, perimeter, bounds and disconnected component count',()=>{
+ const w=7,h=6,labels=new Uint8Array(w*h);
+ for(let y=1;y<=3;y++)for(let x=1;x<=3;x++)labels[y*w+x]=1;
+ labels[4*w+5]=1;
+ const metric=E.measureGeometry(labels,w,h).find(item=>item.color===1);
+ assert.equal(metric.area,10);
+ assert.equal(metric.perimeter,20);
+ assert.equal(metric.components,2);
+ assert.deepEqual(metric.bounds,{minX:1,minY:1,maxX:5,maxY:4});
+});
+
+test('organic ellipse smoothing stays within area, perimeter and extent distortion budgets',()=>{
+ const w=41,h=35,labels=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const dx=(x-20)/15,dy=(y-17)/11;
+  if(dx*dx+dy*dy<=1)labels[y*w+x]=1;
+ }
+ const before=E.measureGeometry(labels,w,h).find(item=>item.color===1);
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,2);
+ const after=E.measureGeometry(smoothed,w,h).find(item=>item.color===1);
+ assert.ok(after,'the measured shape must survive');
+ assert.equal(after.components,before.components,'smoothing must not split or merge the measured region');
+ assert.ok(Math.abs(after.area-before.area)/before.area<=0.12,'area distortion must stay at or below 12%');
+ assert.ok(Math.abs(after.perimeter-before.perimeter)/before.perimeter<=0.15,'perimeter distortion must stay at or below 15%');
+ for(const key of ['minX','minY','maxX','maxY'])assert.ok(Math.abs(after.bounds[key]-before.bounds[key])<=1,'extent drift must stay within one pixel');
+});
