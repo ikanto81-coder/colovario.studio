@@ -21,8 +21,8 @@ test('quantize compacts unused and duplicate palette entries',()=>{
 test('renderTemplate applies the selected physical line width',()=>{
  let lineWidth=0;
  const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){lineWidth=v},set textAlign(v){},set textBaseline(v){},set font(v){}};
- const canvas={getContext(){return ctx}};
- E.renderTemplate(canvas,Uint8Array.from([0,0,1,1]),2,2,[[255,0,0],[0,0,255]],E.components(Uint8Array.from([0,0,1,1]),2,2),7,.5,.1);
+ const canvas={getContext(){return ctx}},labels=new Uint8Array(40);
+ E.renderTemplate(canvas,labels,20,2,[[255,0,0]],E.components(labels,20,2),7,.5,1);
  assert.ok(lineWidth>0.75);
 });
 
