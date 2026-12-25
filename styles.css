@@ -17,3 +17,11 @@
 @media(max-width:560px){.editor-row{grid-template-columns:1fr}.editor-row label{margin-top:4px}}
 
 .stage canvas{touch-action:none;user-select:none}
+
+.app-dialog{width:min(420px,calc(100% - 28px));border:1px solid #e6ddcf;border-radius:16px;padding:0;background:#fffdf8;color:#28251f;box-shadow:0 20px 60px #21180f33}
+.app-dialog::backdrop{background:#241b14aa}
+.app-dialog form{padding:22px;display:grid;gap:12px}
+.app-dialog h2{font-size:18px;margin:0 0 4px}
+.app-dialog label{font-size:13px;font-weight:700}
+.app-dialog input{width:100%;padding:11px;border:1px solid #ded5c8;border-radius:9px;font:inherit}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}

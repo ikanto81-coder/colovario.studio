@@ -9,7 +9,7 @@ const PORT=Number(process.env.PORT)||3000;
 const HOST=process.env.HOST||'127.0.0.1';
 const API_TOKEN=process.env.API_TOKEN||'';
 const MAX_BODY=256*1024;
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 let writeQueue=Promise.resolve();
 async function readStore(){
  try{const data=JSON.parse(await fs.readFile(DATA,'utf8'));return Array.isArray(data)?data:[]}

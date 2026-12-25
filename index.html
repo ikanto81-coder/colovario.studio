@@ -29,4 +29,6 @@
 </div>
 <div id="summary" class="hint"></div></section></main>
 <footer class="footer">Colovario Studio · Görseller tarayıcıda işlenir; sunucuya fotoğraf yüklenmez. </footer>
-<script src="engine.js"></script><script src="app.js"></script></body></html>
+<dialog id="projectDialog" class="app-dialog"><form method="dialog"><h2>Projeyi kaydet</h2><label for="projectTitle">Proje adı</label><input id="projectTitle" type="text" maxlength="80" required value="Colovario çalışmam"><div class="dialog-actions"><button value="cancel">İptal</button><button class="primary" value="save">Kaydet</button></div></form></dialog>
+<dialog id="tokenDialog" class="app-dialog"><form method="dialog"><h2>Sunucu erişimi</h2><label for="apiTokenInput">API erişim anahtarı</label><input id="apiTokenInput" type="password" autocomplete="current-password"><div class="dialog-actions"><button value="cancel">İptal</button><button class="primary" value="confirm">Bağlan</button></div></form></dialog>
+<script src="engine.js"></script><script type="module" src="app.mjs"></script></body></html>

@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check app.js && node --check engine.js && node --check server.js && node --check worker.js"
+    "check": "node --check app.mjs && node --check modules/image-canvas.mjs && node --check modules/project-api.mjs && node --check engine.js && node --check server.js && node --check worker.js"
   },
   "engines": {
     "node": ">=20"
