@@ -92,10 +92,11 @@ async function api(req,res,url){
  if(match&&req.method==='PUT'){
   const data=await bodyJson(req),row=getRow(match[1]);if(!row)return send(res,404,{error:'Proje bulunamadı.'});
   const title=data.title===undefined?row.title:validTitle(data.title),settings=data.settings===undefined?JSON.parse(row.settings_json):cleanSettings(data.settings);let imageFile=row.image_file,newImage=null,templateFile=row.template_file,newTemplate=null,templateMeta=row.template_meta_json;
-  if(data.imageData){newImage=await saveImage(data.imageData);imageFile=newImage}else if(data.imageData===null)imageFile=null;
-  if(data.templateData){newTemplate=await saveTemplate(data.templateData,data.templateMeta);templateFile=newTemplate.name;templateMeta=JSON.stringify(newTemplate.meta)}else if(data.templateData===null){templateFile=null;templateMeta=null}
-  try{db.prepare('UPDATE projects SET title=?,updated_at=?,settings_json=?,image_file=?,template_file=?,template_meta_json=? WHERE id=?').run(title,new Date().toISOString(),JSON.stringify(settings),imageFile,templateFile,templateMeta,match[1])}
-  catch(error){await removeImage(newImage);await removeAsset(newTemplate?.name);throw error}
+  try{
+   if(data.imageData){newImage=await saveImage(data.imageData);imageFile=newImage}else if(data.imageData===null)imageFile=null;
+   if(data.templateData){newTemplate=await saveTemplate(data.templateData,data.templateMeta);templateFile=newTemplate.name;templateMeta=JSON.stringify(newTemplate.meta)}else if(data.templateData===null){templateFile=null;templateMeta=null}
+   db.prepare('UPDATE projects SET title=?,updated_at=?,settings_json=?,image_file=?,template_file=?,template_meta_json=? WHERE id=?').run(title,new Date().toISOString(),JSON.stringify(settings),imageFile,templateFile,templateMeta,match[1])
+  }catch(error){await removeImage(newImage);await removeAsset(newTemplate?.name);throw error}
   if(row.image_file&&row.image_file!==imageFile)await removeImage(row.image_file).catch(()=>{});
   if(row.template_file&&row.template_file!==templateFile)await removeAsset(row.template_file).catch(()=>{});
   return send(res,200,{item:publicProject(getRow(match[1]))});
