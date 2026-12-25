@@ -67,3 +67,17 @@ test('buildPrintPdf creates a physical-size vector PDF',()=>{
  assert.ok(pdf.includes('/Subtype /Type1'));
  assert.ok(pdf.endsWith('%%EOF'));
 });
+
+test('connected components cover every pixel exactly once',()=>{
+ const labels=Uint8Array.from([0,1,1,0,0,1,1,0,2,2,2,2]),regions=E.components(labels,4,3),seen=new Uint8Array(labels.length);
+ for(const r of regions)for(let i=r.start;i<r.start+r.area;i++){const p=regions.pixelOrder[i];assert.equal(seen[p],0);seen[p]=1;assert.equal(labels[p],r.color)}
+ assert.ok([...seen].every(v=>v===1));
+ assert.equal(regions.reduce((sum,r)=>sum+r.area,0),labels.length);
+});
+test('quantize keeps a compact palette for a deterministic three-color image',()=>{
+ const pixels=new Uint8ClampedArray(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,c=x<22? [255,0,0]:x<44?[0,255,0]:[0,0,255];pixels[i]=c[0];pixels[i+1]=c[1];pixels[i+2]=c[2];pixels[i+3]=255}
+ const q=E.quantize(pixels,64,64,12,8);
+ assert.equal(q.palette.length,3);
+ assert.ok([...q.labels].every(v=>v<q.palette.length));
+});
