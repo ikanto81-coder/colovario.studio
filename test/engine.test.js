@@ -166,3 +166,28 @@ test('organic smoothing preserves the endpoint of a one-pixel-wide connected ten
  assert.equal(smoothed[4*w+3],1);
  assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
 });
+
+test('organic smoothing never increases per-color component counts across deterministic noisy masks',()=>{
+ const w=24,h=24;
+ let seed=0x51f15e;
+ const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/0x100000000};
+ for(let sample=0;sample<40;sample++){
+  const labels=new Uint8Array(w*h);
+  for(let i=0;i<labels.length;i++)labels[i]=Math.floor(random()*3);
+  const before=E.components(labels,w,h,{anchors:false,pixelOrder:false});
+  const after=E.components(E.smoothRegionBoundaries(labels,w,h,1),w,h,{anchors:false,pixelOrder:false});
+  for(let color=0;color<3;color++){
+   const beforeCount=before.filter(r=>r.color===color).length;
+   const afterCount=after.filter(r=>r.color===color).length;
+   assert.ok(afterCount<=beforeCount, 'smoothing increased component count for color '+color+' in sample '+sample);
+  }
+ }
+});
+test('organic smoothing is deterministic and does not mutate its input over repeated passes',()=>{
+ const w=17,h=17,labels=new Uint8Array(w*h);
+ for(let y=2;y<15;y++)for(let x=2;x<15;x++)labels[y*w+x]=((x+y)%5===0)?2:1;
+ const original=labels.slice(),a=E.smoothRegionBoundaries(labels,w,h,2),b=E.smoothRegionBoundaries(labels,w,h,2);
+ assert.deepEqual(a,b);
+ assert.deepEqual(labels,original);
+ assert.ok([...a].every(v=>v===0||v===1||v===2));
+});
