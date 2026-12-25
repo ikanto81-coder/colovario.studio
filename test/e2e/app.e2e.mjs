@@ -1,0 +1,43 @@
+import {test,expect} from '@playwright/test';
+
+test('demo generates an editable template and exports a vector PDF',async({page})=>{
+ const pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));
+ await page.goto('/');
+ await page.locator('#demo').click();
+ await page.locator('#generate').click();
+ await expect(page.locator('#downloadPdf')).toBeEnabled({timeout:60000});
+ await expect(page.locator('#palette .swatch').first()).toBeVisible();
+ await page.locator('#preview').click({position:{x:100,y:100}});
+ await expect(page.locator('#selectionInfo')).toContainText('Bölge');
+ await page.locator('#paintMode').click();
+ await expect(page.locator('#paintMode')).toHaveClass(/active/);
+ await page.locator('#preview').click({position:{x:120,y:120}});
+ await expect(page.locator('#undo')).toBeEnabled();
+ await page.locator('#undo').click();
+ const downloadPromise=page.waitForEvent('download');
+ await page.locator('#downloadPdf').click();
+ const download=await downloadPromise;
+ expect(download.suggestedFilename()).toBe('colovario-print-template.pdf');
+ expect(pageErrors).toEqual([]);
+});
+
+test('a saved project restores its downscaled source image and settings',async({page})=>{
+ const title='E2E project '+Date.now();
+ await page.goto('/');
+ await page.locator('#demo').click();
+ await page.locator('#canvasSize').selectOption('30x40');
+ await page.locator('#fitMode').selectOption('contain');
+ await page.locator('#saveProject').click();
+ await page.locator('#projectTitle').fill(title);
+ await page.locator('#projectDialog button[value="save"]').click();
+ await expect(page.locator('#message')).toContainText('Proje sunucuya kaydedildi');
+ await page.locator('#loadProjects').click();
+ const item=page.locator('.project-item').filter({hasText:title});
+ await expect(item).toContainText('görsel kayıtlı');
+ await item.locator('button[data-project]').click();
+ await expect(page.locator('#message')).toContainText('Proje ve ayarları yüklendi');
+ await expect(page.locator('#imageInfo')).toContainText('kayıtlı görsel');
+ await expect(page.locator('#canvasSize')).toHaveValue('30x40');
+ await expect(page.locator('#fitMode')).toHaveValue('contain');
+ await item.locator('button[data-delete]').click();
+});

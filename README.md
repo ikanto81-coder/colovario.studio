@@ -15,7 +15,7 @@ Browser-based photo-to-paint-by-numbers prototype with a lightweight Node.js pro
 - Editable palette swatches and physical line-width control.
 - Node.js API backed by SQLite for saving, listing, updating and deleting projects, including their downscaled JPEG source images.
 - Bearer-token protection can be enabled for remote API access; local server binds to loopback by default.
-- Automated unit/API tests and GitHub Actions CI.
+- Automated engine/API regression tests plus Chromium browser E2E tests in GitHub Actions.
 
 ## Run locally
 Requires Node.js 22.13 or newer. Project metadata uses SQLite; source images are stored as private JPEG assets in `.data/assets`.
