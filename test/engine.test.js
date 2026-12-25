@@ -10,3 +10,18 @@ test('renderTemplate produces a canvas with nonzero dimensions',()=>{const canva
 test('minimum-region merge is stable when there are no small regions',()=>{const a=Uint8Array.from([0,0,1,1]);const r=E.mergeSmallRegions(a,2,2,1);assert.equal(r.merged,0);assert.deepEqual([...r.labels],[0,0,1,1])});
 
 test('reports isolated regions that cannot meet minimum area',()=>{const r=E.mergeSmallRegions(Uint8Array.from([0,0,0,0]),2,2,9);assert.equal(r.remainingSmall,1)});
+
+test('quantize compacts unused and duplicate palette entries',()=>{
+ const pixels=new Uint8ClampedArray(8*4);
+ for(let i=0;i<8;i++){pixels[i*4]=120;pixels[i*4+1]=80;pixels[i*4+2]=40;pixels[i*4+3]=255}
+ const q=E.quantize(pixels,8,1,12,5);
+ assert.equal(q.palette.length,1);
+ assert.ok([...q.labels].every(v=>v===0));
+});
+test('renderTemplate applies the selected physical line width',()=>{
+ let lineWidth=0;
+ const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){lineWidth=v},set textAlign(v){},set textBaseline(v){},set font(v){}};
+ const canvas={getContext(){return ctx}};
+ E.renderTemplate(canvas,Uint8Array.from([0,0,1,1]),2,2,[[255,0,0],[0,0,255]],E.components(Uint8Array.from([0,0,1,1]),2,2),7,.5,1);
+ assert.ok(lineWidth>0.75);
+});

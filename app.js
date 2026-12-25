@@ -33,7 +33,8 @@ function prepareCanvas(source,ratio,mode){
 function finishGeneration(data){
  if(data.error)throw new Error(data.error);
  state.labels=new Uint8Array(data.labels);state.palette=data.palette;state.regions=data.regions;state.width=data.width;state.height=data.height;
- const renderStats=ColovarioEngine.renderTemplate($('preview'),state.labels,state.width,state.height,state.palette,state.regions);
+ const [canvasWidthCm]=dims();
+ const renderStats=ColovarioEngine.renderTemplate($('preview'),state.labels,state.width,state.height,state.palette,state.regions,7,Number($('lineWidth').value),canvasWidthCm);
  $('preview').hidden=false;$('empty').hidden=true;state.processed=true;
  $('downloadPng').disabled=false;renderPalette();
  $('imageInfo').textContent=state.width+' × '+state.height+' px · tuval oranı eşlendi';

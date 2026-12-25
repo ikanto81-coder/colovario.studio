@@ -16,8 +16,12 @@ function quantize(imageData,width,height,k=12,iterations=10){
  while(centers.length<Math.min(k,samples.length)){let best=null,bestD=-1;for(const s of samples){let d=Infinity;for(const c of centers)d=Math.min(d,labDist(s.lab,c));if(d>bestD){bestD=d;best=s.lab}}centers.push(best.slice())}
  for(let it=0;it<iterations;it++){const sums=centers.map(()=>[0,0,0,0]);for(let i=0;i<samples.length;i++){let bi=0,bd=Infinity;for(let c=0;c<centers.length;c++){const d=labDist(samples[i].lab,centers[c]);if(d<bd){bd=d;bi=c}}const s=sums[bi];s[0]+=samples[i].lab[0];s[1]+=samples[i].lab[1];s[2]+=samples[i].lab[2];s[3]++}for(let c=0;c<centers.length;c++)if(sums[c][3])centers[c]=sums[c].slice(0,3).map(v=>v/sums[c][3])}
  const palette=centers.map(c=>{let best=samples[0],bd=Infinity;for(const s of samples){const d=labDist(s.lab,c);if(d<bd){bd=d;best=s}}return best.rgb.slice()});
- const labels=new Uint8Array(n);for(let p=0;p<n;p++){const j=p*4,lab=rgbToLab(imageData[j],imageData[j+1],imageData[j+2]);let bi=0,bd=Infinity;for(let c=0;c<centers.length;c++){const d=labDist(lab,centers[c]);if(d<bd){bd=d;bi=c}}labels[p]=bi}
- return {labels,palette};
+ const labels=new Uint8Array(n),used=new Uint8Array(centers.length);
+ for(let p=0;p<n;p++){const j=p*4,lab=rgbToLab(imageData[j],imageData[j+1],imageData[j+2]);let bi=0,bd=Infinity;for(let c=0;c<centers.length;c++){const d=labDist(lab,centers[c]);if(d<bd){bd=d;bi=c}}labels[p]=bi;used[bi]=1}
+ const remap=new Uint8Array(centers.length),compactPalette=[],paletteIndex=new Map();
+ for(let c=0;c<centers.length;c++)if(used[c]){const rgb=palette[c],key=rgb.join(',');if(paletteIndex.has(key))remap[c]=paletteIndex.get(key);else{remap[c]=compactPalette.length;paletteIndex.set(key,remap[c]);compactPalette.push(rgb)}}
+ for(let p=0;p<labels.length;p++)labels[p]=remap[labels[p]];
+ return {labels,palette:compactPalette};
 }
 function components(labels,w,h){
  const n=w*h,seen=new Uint8Array(n),queue=new Int32Array(n),pixelOrder=new Int32Array(n),out=[];let cursor=0;
@@ -59,9 +63,10 @@ function interiorAnchor(region,labels,w,h){
  if(Number.isFinite(region.anchorX)&&Number.isFinite(region.anchorY))return {x:region.anchorX,y:region.anchorY,depth:0};
  return {x:Math.round(region.cx||0),y:Math.round(region.cy||0),depth:0};
 }
-function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7){
+function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=.18,canvasWidthCm=40){
  const scale=Math.max(1,Math.min(3,Math.floor(1600/Math.max(w,h))));canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.strokeStyle='#292929';ctx.lineWidth=Math.max(1,scale*.55);ctx.beginPath();
+ const physicalLineWidth=Number(lineWidthMm)*(w/(Math.max(1,Number(canvasWidthCm))*10));
+ ctx.strokeStyle='#292929';ctx.lineWidth=Math.max(.75,(Number.isFinite(physicalLineWidth)?physicalLineWidth:0)*scale);ctx.beginPath();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(x+1<w&&labels[p]!==labels[p+1]){ctx.moveTo((x+1)*scale,y*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}if(y+1<h&&labels[p]!==labels[p+w]){ctx.moveTo(x*scale,(y+1)*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}}ctx.stroke();
  ctx.fillStyle='#242424';ctx.textAlign='center';ctx.textBaseline='middle';
  const cells=new Map(),cellSize=32;let drawnLabels=0,skippedLabels=0;
