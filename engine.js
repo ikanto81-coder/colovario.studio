@@ -159,7 +159,7 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
     if(protectedThin[p])continue;
     // A boundary edit must not split the old region or join separate target components.
     // Use complementary 8/4 connectivity for a stable digital-topology test.
-    const oldNeighbors=neighbors.filter(q=>current[q]===color).length;
+    const oldNeighbors=(current[p-w-1]===color?1:0)+(current[p-w]===color?1:0)+(current[p-w+1]===color?1:0)+(current[p-1]===color?1:0)+(current[p+1]===color?1:0)+(current[p+w-1]===color?1:0)+(current[p+w]===color?1:0)+(current[p+w+1]===color?1:0);
     if(oldNeighbors>0&&oldNeighbors<=2)continue;
     if(localComponentCount(current,w,h,x,y,color,4)>1)continue;
     if(localComponentCount(current,w,h,x,y,candidate,4)!==1)continue;
