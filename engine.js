@@ -88,6 +88,10 @@ function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=
   const textWidth=ctx.measureText?ctx.measureText(text).width:font*.65*text.length;
   const box={left:(a.x+.5)*scale-textWidth/2-2,right:(a.x+.5)*scale+textWidth/2+2,top:(a.y+.5)*scale-font*.65-2,bottom:(a.y+.5)*scale+font*.65+2};
   if(box.left<0||box.top<0||box.right>canvas.width||box.bottom>canvas.height){skippedLabels++;continue}
+  const minX=Math.max(0,Math.floor(box.left/scale)),maxX=Math.min(w-1,Math.ceil(box.right/scale)-1),minY=Math.max(0,Math.floor(box.top/scale)),maxY=Math.min(h-1,Math.ceil(box.bottom/scale)-1);
+  let insideRegion=true;
+  for(let py=minY;py<=maxY&&insideRegion;py++)for(let px=minX;px<=maxX;px++)if(labels[py*w+px]!==r.color){insideRegion=false;break}
+  if(!insideRegion){skippedLabels++;continue}
   let overlap=false;const gx0=Math.floor(box.left/cellSize),gx1=Math.floor(box.right/cellSize),gy0=Math.floor(box.top/cellSize),gy1=Math.floor(box.bottom/cellSize);
   for(let gx=gx0;gx<=gx1&&!overlap;gx++)for(let gy=gy0;gy<=gy1&&!overlap;gy++)for(const p of cells.get(gx+','+gy)||[])if(box.left<p.right&&box.right>p.left&&box.top<p.bottom&&box.bottom>p.top){overlap=true;break}
   if(overlap){skippedLabels++;continue}

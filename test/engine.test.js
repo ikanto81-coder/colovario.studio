@@ -39,3 +39,14 @@ test('quantize sampling includes the final source pixel',()=>{
  const q=E.quantize(pixels,4,1,2,5);
  assert.ok(q.palette.some(rgb=>rgb.every(v=>v===255)));
 });
+
+test('renderTemplate does not place a label across a neighboring color region',()=>{
+ let drawn=0;
+ const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){drawn++},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){}};
+ const canvas={getContext(){return ctx}},w=12,h=12,labels=new Uint8Array(w*h);
+ for(let y=2;y<10;y++)for(let x=2;x<10;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h);
+ const result=E.renderTemplate(canvas,labels,w,h,[[220,220,220],[30,30,30]],regions);
+ assert.equal(result.drawnLabels,1);
+ assert.equal(drawn,1);
+});
