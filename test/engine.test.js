@@ -130,3 +130,12 @@ test('organic smoothing preserves straight boundary runs and solid region interi
  assert.equal(smoothed[6*w+4],1);
  assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
 });
+
+test('organic smoothing keeps a ring connected without filling its interior',()=>{
+ const w=15,h=15,labels=new Uint8Array(w*h);
+ for(let y=2;y<=12;y++)for(let x=2;x<=12;x++)if(x<=3||x>=11||y<=3||y>=11)labels[y*w+x]=1;
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,1);
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
+ assert.equal(smoothed[7*w+7],0);
+ assert.equal(smoothed[7*w+8],0);
+});
