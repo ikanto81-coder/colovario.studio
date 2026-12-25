@@ -32,6 +32,24 @@ test('physical region dimension validation flags only regions beyond configured 
  assert.equal(oversized[0].widthMm,30);
  assert.equal(oversized[0].heightMm,20);
 });
+test('physical region dimension validation reports undersized width and height independently',()=>{
+ const regions=[
+  {id:0,bounds:{minX:1,maxX:3,minY:2,maxY:3}},
+  {id:1,bounds:{minX:5,maxX:6,minY:1,maxY:2}}
+ ];
+ const violations=E.validateRegionDimensions(regions,10,8,10,8,0,0,25,25);
+ assert.deepEqual(violations.map(r=>r.id),[0,1]);
+ assert.equal(violations[0].widthMm,30);
+ assert.equal(violations[0].heightMm,20);
+ assert.equal(violations[0].tooNarrow,false);
+ assert.equal(violations[0].tooShort,true);
+ assert.equal(violations[1].tooNarrow,true);
+ assert.equal(violations[1].tooShort,true);
+});
+test('physical dimension validation rejects invalid canvas geometry',()=>{
+ assert.throws(()=>E.validateRegionDimensions([],0,8,10,8),/ölçüleri geçersiz/);
+ assert.throws(()=>E.validateRegionDimensions([],10,8,0,8),/tuval ölçüleri geçersiz/);
+});
 test('physical region dimension validation is disabled when both limits are zero',()=>{
  const regions=[{id:0,bounds:{minX:0,maxX:9,minY:0,maxY:7}}];
  assert.deepEqual(E.validateRegionDimensions(regions,10,8,10,8,0,0),[]);
