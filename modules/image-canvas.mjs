@@ -1,4 +1,4 @@
-export export function prepareCanvas(source,ratio,mode,focalX=.5,focalY=.5,zoom=1){
+export function prepareCanvas(source,ratio,mode,cmW,cmH,focalX=.5,focalY=.5,zoom=1){
  const maxPixels=600000,maxSide=1000;let a=cmW,b=cmH;while(b){const t=a%b;a=b;b=t}const unitW=cmW/a,unitH=cmH/a;
  const factor=Math.max(1,Math.floor(Math.min(maxSide/unitW,maxSide/unitH,Math.sqrt(maxPixels/(unitW*unitH))))),w=unitW*factor,h=unitH*factor;
  const out=document.createElement('canvas');out.width=w;out.height=h;const ctx=out.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
