@@ -68,9 +68,10 @@ function renderCurrentTemplate(){
  renderPalette();renderEditor();
  $('imageInfo').textContent=(state.source?state.source.width+' × '+state.source.height+' px'+(state.sourceLabel?' · '+state.sourceLabel:'')+' · ':'')+state.width+' × '+state.height+' px · düzenlenebilir şablon';
  const mergeStats=state.generationStats;$('summary').textContent=state.regions.length+' bağlantılı bölge · '+state.palette.length+' renk · '+renderStats.skippedLabels+' numara gösterilemedi'+(mergeStats?' · '+mergeStats.mergedCount+' küçük bölge birleştirildi · '+mergeStats.remainingSmall+' küçük bölge kaldı':'')+(mergeStats?.oversizedRegions?.length?' · '+mergeStats.oversizedRegions.length+' bölge maksimum ölçüyü aşıyor':'');
- if(renderStats.skippedLabels)setMessage('Bazı bölgeler için numara yerleşimi güvenli bulunmadığından atlandı.','warning');
- else if(mergeStats?.oversizedRegions?.length)setMessage(mergeStats.oversizedRegions.length+' bölge belirlediğiniz maksimum fiziksel ölçüyü aşıyor. Fırça moduyla bu bölgeleri küçültebilirsiniz.','warning');
- else setMessage('Şablon güncellendi.','success');
+ const warnings=[];
+ if(renderStats.skippedLabels)warnings.push('Bazı bölgeler için numara yerleşimi güvenli bulunmadığından atlandı.');
+ if(mergeStats?.oversizedRegions?.length)warnings.push(mergeStats.oversizedRegions.length+' bölge belirlediğiniz maksimum fiziksel ölçüyü aşıyor. Fırça moduyla bu bölgeleri küçültebilirsiniz.');
+ if(warnings.length)setMessage(warnings.join(' '),'warning');else setMessage('Şablon güncellendi.','success');
  return renderStats;
 }
 function finishGeneration(data){
