@@ -337,3 +337,27 @@ test('organic smoothing keeps a narrow channel between nearby contours open',()=
  for(let y=4;y<=12;y++)for(let x=9;x<=13;x++)assert.equal(smoothed[y*w+x],0,'the five-pixel channel must remain open');
  assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,2);
 });
+
+
+test('organic smoothing preserves the complete interior of an elliptical ring',()=>{
+ const w=31,h=31,labels=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const dx=(x-15)/12,dy=(y-15)/10,d=dx*dx+dy*dy;
+  if(d<=1&&d>=0.48)labels[y*w+x]=1;
+ }
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,2);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const dx=(x-15)/12,dy=(y-15)/10;
+  if(dx*dx+dy*dy<0.44)assert.equal(smoothed[y*w+x],0,'ring interior must remain empty at '+x+','+y);
+ }
+});
+
+test('organic smoothing preserves a thin branch attached to a larger organic body',()=>{
+ const w=25,h=17,labels=new Uint8Array(w*h);
+ for(let y=3;y<=11;y++)for(let x=2;x<=10;x++)labels[y*w+x]=1;
+ const branch=[[11,7],[12,7],[13,7],[13,6],[13,5],[14,5],[15,5],[16,5],[16,4],[16,3]];
+ for(const [x,y] of branch)labels[y*w+x]=1;
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,2);
+ for(const [x,y] of branch)assert.equal(smoothed[y*w+x],1,'attached thin branch pixel must survive at '+x+','+y);
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
+});
