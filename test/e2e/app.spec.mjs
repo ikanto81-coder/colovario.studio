@@ -35,6 +35,8 @@ test('a saved project restores its source image, generated template and settings
  await expect(page.locator('#imageInfo')).toContainText('demo');
  await page.locator('#canvasSize').selectOption('30x40');
  await page.locator('#fitMode').selectOption('contain');
+ await page.locator('#minWidthMm').fill('10');
+ await page.locator('#minHeightMm').fill('12');
  await page.locator('#maxWidthMm').fill('75');
  await page.locator('#maxHeightMm').fill('90');
  await page.locator('#generate').click();
@@ -54,6 +56,8 @@ test('a saved project restores its source image, generated template and settings
  await expect(page.locator('#downloadPdf')).toBeEnabled();
  await expect(page.locator('#canvasSize')).toHaveValue('30x40');
  await expect(page.locator('#fitMode')).toHaveValue('contain');
+ await expect(page.locator('#minWidthMm')).toHaveValue('10');
+ await expect(page.locator('#minHeightMm')).toHaveValue('12');
  await expect(page.locator('#maxWidthMm')).toHaveValue('75');
  await expect(page.locator('#maxHeightMm')).toHaveValue('90');
  await item.locator('button[data-delete]').click();
@@ -69,11 +73,14 @@ test('maximum physical region dimensions are reported for manual splitting',asyn
  await expect(page.locator('#summary')).toContainText('bölge maksimum ölçüyü aşıyor',{timeout:60000});
  await expect(page.locator('#message')).toContainText('Fırça moduyla');
 });
-test('mobile workspace fits a narrow viewport without horizontal overflow',async({page})=>{
- await page.setViewportSize({width:390,height:844});
+test('mobile workspace and physical dimension controls fit a 320px viewport',async({page})=>{
+ await page.setViewportSize({width:320,height:740});
  await page.goto('/');
+ await expect(page.locator('#minWidthMm')).toBeVisible();
+ await expect(page.locator('#minHeightMm')).toBeVisible();
+ await expect(page.locator('#maxWidthMm')).toBeVisible();
  const width=await page.evaluate(()=>document.documentElement.scrollWidth);
- expect(width).toBeLessThanOrEqual(390);
+ expect(width).toBeLessThanOrEqual(320);
 });
 
 test('a stale failed project load cannot overwrite a newer project result',async({page})=>{
