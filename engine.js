@@ -10,8 +10,8 @@ function rgbToLab(r,g,b){
 function labDist(a,b){return (a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2}
 function quantize(imageData,width,height,k=12,iterations=10){
  if(!imageData||!imageData.length||imageData.length!==width*height*4)throw new Error('Görsel verisi ve ölçüler eşleşmiyor.');
- const n=width*height,sampleStep=Math.max(1,Math.ceil(n/12000)),samples=[];
- for(let p=0;p<n;p+=sampleStep){const j=p*4;samples.push({lab:rgbToLab(imageData[j],imageData[j+1],imageData[j+2]),rgb:[imageData[j],imageData[j+1],imageData[j+2]]})}
+ const n=width*height,sampleCount=Math.min(12000,n),samples=[];
+ for(let i=0;i<sampleCount;i++){const p=sampleCount===1?0:Math.round(i*(n-1)/(sampleCount-1)),j=p*4;samples.push({lab:rgbToLab(imageData[j],imageData[j+1],imageData[j+2]),rgb:[imageData[j],imageData[j+1],imageData[j+2]]})}
  k=clamp(Math.floor(k),2,48);const centers=[samples[0].lab.slice()];
  while(centers.length<Math.min(k,samples.length)){let best=null,bestD=-1;for(const s of samples){let d=Infinity;for(const c of centers)d=Math.min(d,labDist(s.lab,c));if(d>bestD){bestD=d;best=s.lab}}centers.push(best.slice())}
  for(let it=0;it<iterations;it++){const sums=centers.map(()=>[0,0,0,0]);for(let i=0;i<samples.length;i++){let bi=0,bd=Infinity;for(let c=0;c<centers.length;c++){const d=labDist(samples[i].lab,centers[c]);if(d<bd){bd=d;bi=c}}const s=sums[bi];s[0]+=samples[i].lab[0];s[1]+=samples[i].lab[1];s[2]+=samples[i].lab[2];s[3]++}for(let c=0;c<centers.length;c++)if(sums[c][3])centers[c]=sums[c].slice(0,3).map(v=>v/sums[c][3])}
@@ -24,7 +24,7 @@ function quantize(imageData,width,height,k=12,iterations=10){
  return {labels,palette:compactPalette};
 }
 function components(labels,w,h){
- const n=w*h,seen=new Uint8Array(n),queue=new Int32Array(n),pixelOrder=new Int32Array(n),out=[];let cursor=0;
+ const n=w*h,seen=new Uint8Array(n),queue=new Int32Array(n),distanceQueue=new Int32Array(n),depth=new Uint32Array(n),pixelOrder=new Int32Array(n),out=[];let cursor=0;
  for(let seed=0;seed<n;seed++){
   if(seen[seed])continue;
   const color=labels[seed];let head=0,tail=0,sx=0,sy=0,minX=w,minY=h,maxX=0,maxY=0;
@@ -35,9 +35,19 @@ function components(labels,w,h){
    for(const q of ns)if(q>=0&&!seen[q]&&labels[q]===color){seen[q]=1;queue[tail++]=q}
   }
   pixelOrder.set(queue.subarray(0,tail),cursor);
-  const cx=sx/tail,cy=sy/tail;let anchor=queue[0],best=Infinity;
-  for(let i=0;i<tail;i++){const p=queue[i],x=p%w,y=(p/w)|0,d=(x-cx)**2+(y-cy)**2;if(d<best){best=d;anchor=p}}
-  out.push({id:out.length,color,start:cursor,area:tail,cx,cy,anchorX:anchor%w,anchorY:(anchor/w)|0,bounds:{minX,minY,maxX,maxY}});
+  let distanceTail=0;
+  for(let i=0;i<tail;i++){
+   const p=queue[i],x=p%w,y=(p/w)|0;
+   if(x===0||x===w-1||y===0||y===h-1||labels[p-1]!==color||labels[p+1]!==color||labels[p-w]!==color||labels[p+w]!==color){depth[p]=1;distanceQueue[distanceTail++]=p}
+  }
+  let anchor=distanceQueue[0],anchorDepth=1,distanceHead=0;
+  while(distanceHead<distanceTail){
+   const p=distanceQueue[distanceHead++],x=p%w,y=(p/w)|0,nextDepth=depth[p]+1;
+   const ns=[x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1];
+   for(const q of ns)if(q>=0&&labels[q]===color&&depth[q]===0){depth[q]=nextDepth;distanceQueue[distanceTail++]=q;if(nextDepth>anchorDepth){anchorDepth=nextDepth;anchor=q}}
+  }
+  const cx=sx/tail,cy=sy/tail;
+  out.push({id:out.length,color,start:cursor,area:tail,cx,cy,anchorX:anchor%w,anchorY:(anchor/w)|0,anchorDepth,bounds:{minX,minY,maxX,maxY}});
   cursor+=tail;
  }
  out.pixelOrder=pixelOrder;return out;
@@ -60,7 +70,7 @@ function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
  return {labels,merged,components:finalComponents,remainingSmall:finalComponents.filter(region=>region.area<minArea).length};
 }
 function interiorAnchor(region,labels,w,h){
- if(Number.isFinite(region.anchorX)&&Number.isFinite(region.anchorY))return {x:region.anchorX,y:region.anchorY,depth:0};
+ if(Number.isFinite(region.anchorX)&&Number.isFinite(region.anchorY))return {x:region.anchorX,y:region.anchorY,depth:region.anchorDepth||1};
  return {x:Math.round(region.cx||0),y:Math.round(region.cy||0),depth:0};
 }
 function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=.18,canvasWidthCm=40){

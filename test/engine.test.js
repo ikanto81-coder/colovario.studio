@@ -22,6 +22,20 @@ test('renderTemplate applies the selected physical line width',()=>{
  let lineWidth=0;
  const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){lineWidth=v},set textAlign(v){},set textBaseline(v){},set font(v){}};
  const canvas={getContext(){return ctx}};
- E.renderTemplate(canvas,Uint8Array.from([0,0,1,1]),2,2,[[255,0,0],[0,0,255]],E.components(Uint8Array.from([0,0,1,1]),2,2),7,.5,1);
+ E.renderTemplate(canvas,Uint8Array.from([0,0,1,1]),2,2,[[255,0,0],[0,0,255]],E.components(Uint8Array.from([0,0,1,1]),2,2),7,.5,.1);
  assert.ok(lineWidth>0.75);
+});
+
+test('components chooses a deepest interior pixel for a solid region',()=>{
+ const w=7,h=7,labels=new Uint8Array(w*h);
+ for(let y=1;y<6;y++)for(let x=1;x<6;x++)labels[y*w+x]=1;
+ const region=E.components(labels,w,h).find(r=>r.color===1);
+ const anchor=E.interiorAnchor(region,labels,w,h);
+ assert.deepEqual({x:anchor.x,y:anchor.y},{x:3,y:3});
+ assert.equal(anchor.depth,3);
+});
+test('quantize sampling includes the final source pixel',()=>{
+ const pixels=new Uint8ClampedArray([0,0,0,255,0,0,0,255,0,0,0,255,255,255,255,255]);
+ const q=E.quantize(pixels,4,1,2,5);
+ assert.ok(q.palette.some(rgb=>rgb.every(v=>v===255)));
 });
