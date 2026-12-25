@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http');
 const {handler}=require('../server.js');
-async function withServer(run){const server=http.createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));try{return await run('http://127.0.0.1:'+server.address().port)}finally{await new Promise(r=>server.close(r))}}
+async function withServer(run){const server=http.createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));try{return await run('http://127.0.0.1:'+server.address().port)}finally{await new Promise(resolve=>{server.close(resolve);server.closeAllConnections()})}}
 test('API health endpoint reports SQLite storage',async()=>withServer(async base=>{const res=await fetch(base+'/api/health');assert.equal(res.status,200);const data=await res.json();assert.equal(data.ok,true);assert.equal(data.service,'colovario-api');assert.equal(data.storage,'sqlite')}));
 test('hidden data directory is not served as a static asset',async()=>withServer(async base=>{const res=await fetch(base+'/.data/colovario.sqlite');assert.equal(res.status,404)}));
 test('project API stores settings and a JPEG asset, updates, reads and deletes it',async()=>withServer(async base=>{
@@ -21,7 +21,7 @@ test('project API stores settings and a JPEG asset, updates, reads and deletes i
 test('static modules use JavaScript MIME and security headers are present',async()=>withServer(async base=>{
  const res=await fetch(base+'/app.mjs');assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/text\/javascript/);assert.equal(res.headers.get('x-content-type-options'),'nosniff');assert.match(res.headers.get('content-security-policy'),/frame-ancestors 'none'/);
 }));
-test('API rejects malformed JSON and oversized request bodies',async()=>withServer(async base=>{
+test('API rejects malformed JSON',async()=>withServer(async base=>{
  const malformed=await fetch(base+'/api/projects',{method:'POST',headers:{'content-type':'application/json'},body:'{'});
  assert.equal(malformed.status,400);
  }));
