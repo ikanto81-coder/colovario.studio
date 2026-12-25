@@ -81,7 +81,7 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    if(candidate>=0){
     const sameNeighbors=neighbors.filter(q=>current[q]===color);
     const originalSameNeighbors=neighbors.filter(q=>labels[q]===color).length;
-    if(sameNeighbors.length<=2&&originalSameNeighbors>0)continue;
+    if(originalSameNeighbors>0&&originalSameNeighbors<=2)continue;
     let hasLocalBlock=false;
     for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){
      const bx=x+dx,by=y+dy;
