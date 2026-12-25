@@ -268,6 +268,14 @@ test('organic smoothing never increases per-color component counts across determ
   }
  }
 });
+test('organic smoothing handles a fragmented medium-resolution image deterministically',()=>{
+ const w=192,h=192,labels=new Uint8Array(w*h);let seed=0x6d2b79f5;
+ for(let i=0;i<labels.length;i++){seed=(seed*1664525+1013904223)>>>0;labels[i]=(seed>>>29)&3}
+ const first=E.smoothRegionBoundaries(labels,w,h,2),second=E.smoothRegionBoundaries(labels,w,h,2);
+ assert.equal(first.length,w*h);
+ assert.deepEqual(first,second);
+ assert.ok([...first].every(value=>value>=0&&value<=3));
+});
 test('organic smoothing is deterministic and does not mutate its input over repeated passes',()=>{
  const w=17,h=17,labels=new Uint8Array(w*h);
  for(let y=2;y<15;y++)for(let x=2;x<15;x++)labels[y*w+x]=((x+y)%5===0)?2:1;
