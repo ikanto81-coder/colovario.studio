@@ -7,13 +7,14 @@ test('hidden data directory is not served as a static asset',async()=>withServer
 test('project API stores settings and a JPEG asset, updates, reads and deletes it',async()=>withServer(async base=>{
  const invalid=await fetch(base+'/api/projects',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:' '})});assert.equal(invalid.status,422);
  const invalidImage=await fetch(base+'/api/projects',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:'Invalid image',imageData:'data:image/png;base64,AAAA'})});assert.equal(invalidImage.status,422);
- const imageData='data:image/jpeg;base64,/9j/2Q==';
- const created=await fetch(base+'/api/projects',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:'CI test project',imageData,settings:{canvasSize:'40x50',fitMode:'contain',cropX:25,cropY:70,zoom:125,colorCount:18,minAreaMm2:4}})});
- assert.equal(created.status,201);const payload=await created.json(),id=payload.item.id;assert.equal(payload.item.hasImage,true);assert.equal(payload.item.settings.colorCount,18);assert.equal(payload.item.settings.fitMode,'contain');assert.equal(payload.item.settings.cropX,25);
+ const imageData='data:image/jpeg;base64,/9j/2Q==',templateData='AAEBAA==',templateMeta={width:2,height:2,palette:[[0,0,0],[255,255,255]],labelPositions:{0:{x:0,y:0}}};
+ const created=await fetch(base+'/api/projects',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:'CI test project',imageData,templateData,templateMeta,settings:{canvasSize:'40x50',fitMode:'contain',cropX:25,cropY:70,zoom:125,colorCount:18,minAreaMm2:4}})});
+ assert.equal(created.status,201);const payload=await created.json(),id=payload.item.id;assert.equal(payload.item.hasImage,true);assert.equal(payload.item.hasTemplate,true);assert.equal(payload.item.templateMeta.width,2);assert.equal(payload.item.settings.colorCount,18);assert.equal(payload.item.settings.fitMode,'contain');assert.equal(payload.item.settings.cropX,25);
  const listed=await fetch(base+'/api/projects');assert.equal((await listed.json()).items.some(p=>p.id===id),true);
  const read=await fetch(base+'/api/projects/'+id);assert.equal(read.status,200);assert.equal((await read.json()).item.title,'CI test project');
  const image=await fetch(base+'/api/projects/'+id+'/image');assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/jpeg');assert.deepEqual([...new Uint8Array(await image.arrayBuffer())],[255,216,255,217]);
+ const template=await fetch(base+'/api/projects/'+id+'/template');assert.equal(template.status,200);assert.deepEqual([...new Uint8Array(await template.arrayBuffer())],[0,1,1,0]);
  const updated=await fetch(base+'/api/projects/'+id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({title:'Renamed project',settings:{canvasSize:'30x40',colorCount:10}})});assert.equal(updated.status,200);const changed=(await updated.json()).item;assert.equal(changed.title,'Renamed project');assert.equal(changed.settings.canvasSize,'30x40');assert.equal(changed.hasImage,true);
  const removed=await fetch(base+'/api/projects/'+id,{method:'DELETE'});assert.equal(removed.status,200);
- const missing=await fetch(base+'/api/projects/'+id+'/image');assert.equal(missing.status,404);
+ const missing=await fetch(base+'/api/projects/'+id+'/image');assert.equal(missing.status,404);const missingTemplate=await fetch(base+'/api/projects/'+id+'/template');assert.equal(missingTemplate.status,404);
 }));
