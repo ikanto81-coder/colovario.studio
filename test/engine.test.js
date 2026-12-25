@@ -296,3 +296,44 @@ test('PDF label font size matches the high-resolution PNG physical font size',()
  const pdfFonts=[...pdf.matchAll(/BT \/F1 ([0-9.]+) Tf/g)],actual=Number(pdfFonts[pdfFonts.length-1][1]);
  assert.ok(Math.abs(actual-expected)<.001, 'PDF font '+actual+'pt should match PNG physical font '+expected+'pt');
 });
+
+
+test('organic smoothing preserves an elliptical closed contour and its measured bounds',()=>{
+ const w=31,h=25,labels=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const dx=(x-15)/11,dy=(y-12)/8;
+  if(dx*dx+dy*dy<=1)labels[y*w+x]=1;
+ }
+ const before=E.components(labels,w,h,{anchors:false,pixelOrder:false});
+ const afterLabels=E.smoothRegionBoundaries(labels,w,h,2);
+ const after=E.components(afterLabels,w,h,{anchors:false,pixelOrder:false});
+ const source=before.find(r=>r.color===1),result=after.find(r=>r.color===1);
+ assert.ok(result,'ellipse must remain present');
+ assert.equal(after.filter(r=>r.color===1).length,1,'ellipse must remain one connected region');
+ assert.deepEqual(result.bounds,source.bounds,'outer extent must remain stable');
+ assert.ok(Math.abs(result.area-source.area)/source.area<0.12,'smoothing must not materially distort the filled shape');
+ assert.ok([...afterLabels].every(v=>v===0||v===1));
+});
+
+test('organic smoothing preserves an elliptical ring hole after two passes',()=>{
+ const w=31,h=31,labels=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const dx=(x-15)/12,dy=(y-15)/10,d=dx*dx+dy*dy;
+  if(d<=1&&d>=0.48)labels[y*w+x]=1;
+ }
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,2);
+ const regions=E.components(smoothed,w,h,{anchors:false,pixelOrder:false});
+ assert.equal(regions.filter(r=>r.color===1).length,1,'ring must remain connected');
+ assert.equal(smoothed[15*w+15],0,'ring interior must remain empty');
+ assert.equal(smoothed[15*w+16],0,'ring interior must not be pinched closed');
+ assert.ok([...smoothed].every(v=>v===0||v===1));
+});
+
+test('organic smoothing keeps a narrow channel between nearby contours open',()=>{
+ const w=23,h=17,labels=new Uint8Array(w*h);
+ for(let y=3;y<=13;y++)for(let x=3;x<=8;x++)labels[y*w+x]=1;
+ for(let y=3;y<=13;y++)for(let x=14;x<=19;x++)labels[y*w+x]=1;
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,2);
+ for(let y=4;y<=12;y++)for(let x=9;x<=13;x++)assert.equal(smoothed[y*w+x],0,'the five-pixel channel must remain open');
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,2);
+});
