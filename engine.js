@@ -59,17 +59,6 @@ function interiorAnchor(region,labels,w,h){
  if(Number.isFinite(region.anchorX)&&Number.isFinite(region.anchorY))return {x:region.anchorX,y:region.anchorY,depth:0};
  return {x:Math.round(region.cx||0),y:Math.round(region.cy||0),depth:0};
 }
-function buildCutSvg(labels,w,h,cmW,cmH,strokeMm=.18){
- if(!labels||labels.length!==w*h)throw new Error('Geometri için geçersiz etiket matrisi.');
- cmW=Number(cmW);cmH=Number(cmH);if(!(cmW>0&&cmH>0))throw new Error('Tuval ölçüleri pozitif olmalı.');
- const seg=[];let run=null;
- // Horizontal grid edges; coalesce adjacent segments into single paths.
- for(let y=0;y<=h;y++){run=null;for(let x=0;x<w;x++){const edge=y===0||y===h||labels[(y-1)*w+x]!==labels[y*w+x];if(edge){if(run===null)run=x}else if(run!==null){seg.push('M'+run+' '+y+'H'+x);run=null}}if(run!==null)seg.push('M'+run+' '+y+'H'+w)}
- // Vertical grid edges.
- for(let x=0;x<=w;x++){run=null;for(let y=0;y<h;y++){const edge=x===0||x===w||labels[y*w+x-1]!==labels[y*w+x];if(edge){if(run===null)run=y}else if(run!==null){seg.push('M'+x+' '+run+'V'+y);run=null}}if(run!==null)seg.push('M'+x+' '+run+'V'+h)}
- const strokePx=clamp(strokeMm*w/(cmW*10),.01,2);
- return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="'+cmW+'cm" height="'+cmH+'cm" viewBox="0 0 '+w+' '+h+'"><title>Colovario Studio — cut lines</title><desc>Vector boundaries generated from the numbered region map. Verify kerf and machine calibration before cutting.</desc><path d="'+seg.join(' ')+'" fill="none" stroke="#000" stroke-width="'+strokePx.toFixed(4)+'" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-}
 function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7){
  const scale=Math.max(1,Math.min(3,Math.floor(1600/Math.max(w,h))));canvas.width=w*scale;canvas.height=h*scale;const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
  ctx.strokeStyle='#292929';ctx.lineWidth=Math.max(1,scale*.55);ctx.beginPath();
