@@ -44,7 +44,7 @@ function rebuildRegionIndex(){
  const ids=new Uint32Array(state.labels.length);
  for(const region of list)for(let i=region.start;i<region.start+region.area;i++)ids[list.pixelOrder[i]]=region.id;
  state.regionIds=ids;
- state.regions=list.map(r=>({id:r.id,color:r.color,area:r.area,anchorX:r.anchorX,anchorY:r.anchorY}));
+ state.regions=list.map(r=>({id:r.id,color:r.color,area:r.area,bounds:r.bounds,anchorX:r.anchorX,anchorY:r.anchorY}));
  state.selectedRegion=null;
 }
 function renderEditor(){
@@ -52,7 +52,7 @@ function renderEditor(){
  $('paintColor').innerHTML=state.palette.map((c,i)=>'<option value="'+i+'"'+(i===state.selectedPaletteColor?' selected':'')+'>Renk '+(i+1)+'</option>').join('');
  const current=state.selectedRegion;
  $('mergeTarget').innerHTML=state.palette.map((c,i)=>'<option value="'+i+'"'+(current&&i!==current.color?'':' disabled')+'>Renk '+(i+1)+'</option>').join('');
- if(current){$('selectionInfo').textContent='Bölge '+(current.id+1)+' · Renk '+(current.color+1)+' · '+current.area+' piksel';$('mergeRegion').disabled=state.palette.length<2}
+ if(current){const [cmW,cmH]=dims(),widthMm=current.bounds?(current.bounds.maxX-current.bounds.minX+1)*cmW*10/state.width:0,heightMm=current.bounds?(current.bounds.maxY-current.bounds.minY+1)*cmH*10/state.height:0;$('selectionInfo').textContent='Bölge '+(current.id+1)+' · Renk '+(current.color+1)+' · '+current.area+' piksel · '+widthMm.toFixed(1)+' × '+heightMm.toFixed(1)+' mm';$('mergeRegion').disabled=state.palette.length<2}
  else{$('selectionInfo').textContent='Düzenlemek için önizlemede bir bölgeye dokunun.';$('mergeRegion').disabled=true}
  $('paintMode').textContent=state.paintMode?'Fırça modu açık':'Fırça modu kapalı';
  $('paintMode').classList.toggle('active',state.paintMode);
