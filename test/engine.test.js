@@ -150,6 +150,27 @@ test('buildPrintPdf creates a physical-size vector PDF',()=>{
  assert.ok(pdf.endsWith('%%EOF'));
 });
 
+test('print PDF has valid byte offsets and a consistent content stream length',()=>{
+ const w=8,h=6,labels=new Uint8Array(w*h);
+ for(let y=1;y<5;y++)for(let x=1;x<7;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h),pdf=new TextDecoder().decode(E.buildPrintPdf(labels,w,h,regions,30,40,.18));
+ const startxref=Number(pdf.match(/startxref\\n(\\d+)/)?.[1]);
+ assert.ok(Number.isInteger(startxref)&&startxref>0);
+ assert.equal(pdf.slice(startxref,startxref+4),'xref');
+ const xrefLines=pdf.slice(startxref).split('\\n'),objectCount=Number(xrefLines[1].split(' ')[1]);
+ for(let id=1;id<objectCount;id++){
+  const offset=Number(xrefLines[2+id].slice(0,10));
+  assert.ok(pdf.slice(offset).startsWith(id+' 0 obj'),'xref entry '+id+' must point to its object');
+ }
+ const streamMatch=pdf.match(/<< \\/Length (\\d+) >>\\nstream\\n([\\s\\S]*?)\\nendstream/);
+ assert.ok(streamMatch,'PDF content stream must exist');
+ assert.equal(streamMatch[2].length,Number(streamMatch[1]));
+ assert.ok(pdf.includes('0.51 w'),'PDF line width must preserve the requested physical width');
+});
+test('print PDF rejects invalid physical page dimensions',()=>{
+ const labels=new Uint8Array(4),regions=E.components(labels,2,2);
+ assert.throws(()=>E.buildPrintPdf(labels,2,2,regions,0,10),/PDF|ölçü/);
+});
 test('connected components cover every pixel exactly once',()=>{
  const labels=Uint8Array.from([0,1,1,0,0,1,1,0,2,2,2,2]),regions=E.components(labels,4,3),seen=new Uint8Array(labels.length);
  for(const r of regions)for(let i=r.start;i<r.start+r.area;i++){const p=regions.pixelOrder[i];assert.equal(seen[p],0);seen[p]=1;assert.equal(labels[p],r.color)}
