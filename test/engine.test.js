@@ -157,3 +157,12 @@ test('organic smoothing does not modify pixels on the image frame',()=>{
  for(let x=0;x<w;x++){assert.equal(smoothed[x],1);assert.equal(smoothed[(h-1)*w+x],1)}
  for(let y=0;y<h;y++){assert.equal(smoothed[y*w],1);assert.equal(smoothed[y*w+w-1],1)}
 });
+
+test('organic smoothing preserves the endpoint of a one-pixel-wide connected tendril',()=>{
+ const w=11,h=9,labels=new Uint8Array(w*h);
+ for(let x=2;x<=7;x++)labels[4*w+x]=1;
+ const smoothed=E.smoothRegionBoundaries(labels,w,h,1);
+ assert.equal(smoothed[4*w+2],1);
+ assert.equal(smoothed[4*w+3],1);
+ assert.equal(E.components(smoothed,w,h).filter(r=>r.color===1).length,1);
+});
