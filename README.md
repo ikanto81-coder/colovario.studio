@@ -40,6 +40,6 @@ The browser asks for the bearer token when the API returns 401 and keeps it only
 1. Add interactive crop focal point and zoom.
 2. Add color-distance threshold and perceptual palette editing.
 3. Add label collision/legibility validation and manual label placement.
-4. Add topology repair, contour simplification with tolerance, and minimum feature/neck-width checks.
+4. Add topology repair and contour simplification with tolerance.
 5. Replace JSON storage with a database and add user accounts, project revisions and backups.
-6. Add browser E2E tests, sample-image golden tests and real laser/CAM validation.
+6. Add browser E2E tests and sample-image golden tests.
