@@ -78,7 +78,23 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    }
    let candidate=-1,best=4;
    for(const [value,count] of counts)if(count>best&&(orthogonal.get(value)||0)>=2){candidate=value;best=count}
-   if(candidate>=0)next[p]=candidate;
+   if(candidate>=0){
+    const sameNeighbors=neighbors.filter(q=>current[q]===color);
+    if(sameNeighbors.length>1){
+     const visited=new Set([p]),queue=[sameNeighbors[0]];
+     visited.add(sameNeighbors[0]);
+     for(let head=0;head<queue.length;head++){
+      const q=queue[head],qx=q%w,qy=(q/w)|0,adjacent=[];
+      if(qx>0)adjacent.push(q-1);
+      if(qx+1<w)adjacent.push(q+1);
+      if(qy>0)adjacent.push(q-w);
+      if(qy+1<h)adjacent.push(q+w);
+      for(const n of adjacent)if(!visited.has(n)&&current[n]===color){visited.add(n);queue.push(n)}
+     }
+     if(sameNeighbors.some(q=>!visited.has(q)))continue;
+    }
+    next[p]=candidate;
+   }
   }
   current=next;
  }
