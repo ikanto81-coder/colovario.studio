@@ -107,12 +107,16 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    if(candidate>=0){
     // A boundary edit must not split the old region or join separate target components.
     // Use complementary 8/4 connectivity for a stable digital-topology test.
-    const orthogonalNeighbors=(x>0&&current[p-1]===color?1:0)+
-     (x+1<w&&current[p+1]===color?1:0)+
-     (y>0&&current[p-w]===color?1:0)+
-     (y+1<h&&current[p+w]===color?1:0);
-    // Keep endpoints and one-pixel-wide paths, including bends, intact.
-    if(orthogonalNeighbors>0&&orthogonalNeighbors<=2)continue;
+    const orthogonal=[x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1].filter(q=>q>=0&&current[q]===color);
+    // Do not smooth beside a thin branch: its neighboring pixels have at most two
+    // same-color orthogonal links, so changing this junction can erase a path bend.
+    const touchesThinPath=orthogonal.some(q=>{
+     const qx=q%w,qy=(q/w)|0;
+     const degree=(qx>0&&current[q-1]===color?1:0)+(qx+1<w&&current[q+1]===color?1:0)+
+      (qy>0&&current[q-w]===color?1:0)+(qy+1<h&&current[q+w]===color?1:0);
+     return degree<=2;
+    });
+    if(touchesThinPath)continue;
     if(localComponentCount(current,w,h,x,y,color,4)>1)continue;
     if(localComponentCount(current,w,h,x,y,candidate,4)!==1)continue;
     next[p]=candidate;
