@@ -224,3 +224,25 @@ test('organic smoothing preserves complex C contours and a separate one-pixel se
  for(const [x,y] of path)assert.equal(smoothed[y*w+x],2,`the thin path pixel at ${x},${y} must remain after two passes`);
  assert.ok([...smoothed].every(v=>v===0||v===1||v===2));
 });
+test('renderTemplate searches for a readable automatic label position in irregular regions',()=>{
+ const w=20,h=12,labels=new Uint8Array(w*h);
+ for(let y=2;y<=9;y++)for(let x=2;x<=17;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h),region=regions.find(r=>r.color===1);
+ region.anchorX=1;region.anchorY=1;
+ let drawn=0;
+ const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){drawn++},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){}};
+ const canvas={getContext(){return ctx}};
+ const result=E.renderTemplate(canvas,labels,w,h,[[255,255,255],[0,0,0]],regions);
+ assert.ok(result.drawnRegionIds.includes(region.id));
+ assert.ok(drawn>0);
+});
+test('renderTemplate does not override an explicitly requested manual label position',()=>{
+ const w=20,h=12,labels=new Uint8Array(w*h);
+ for(let y=2;y<=9;y++)for(let x=2;x<=17;x++)labels[y*w+x]=1;
+ const regions=E.components(labels,w,h),region=regions.find(r=>r.color===1);
+ let drawn=0;
+ const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){drawn++},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){}};
+ const canvas={getContext(){return ctx}};
+ const result=E.renderTemplate(canvas,labels,w,h,[[255,255,255],[0,0,0]],regions,7,.18,40,3,{[region.id]:{x:1,y:1}});
+ assert.ok(!result.drawnRegionIds.includes(region.id));
+});
