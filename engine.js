@@ -91,6 +91,21 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
  if(!labels||labels.length!==w*h)throw new Error('Bölge verisi ve ölçüler eşleşmiyor.');
  let current=labels;
  const rounds=clamp(Math.floor(passes),0,2);
+ const protectedThin=new Uint8Array(w*h);
+ if(rounds>0){
+  const initial=components(labels,w,h,{anchors:false,pixelOrder:true});
+  for(const region of initial){
+   if(region.area<3)continue;
+   let hasJunction=false;
+   for(let i=region.start;i<region.start+region.area;i++){
+    const p=initial.pixelOrder[i],x=p%w,y=(p/w)|0;
+    const degree=(x>0&&labels[p-1]===region.color?1:0)+(x+1<w&&labels[p+1]===region.color?1:0)+
+     (y>0&&labels[p-w]===region.color?1:0)+(y+1<h&&labels[p+w]===region.color?1:0);
+    if(degree>=3){hasJunction=true;break}
+   }
+   if(!hasJunction)for(let i=region.start;i<region.start+region.area;i++)protectedThin[initial.pixelOrder[i]]=1;
+  }
+ }
  for(let pass=0;pass<rounds;pass++){
   const next=current.slice();
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
@@ -105,18 +120,12 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    let candidate=-1,best=4;
    for(const [value,count] of counts)if(count>best&&(orthogonal.get(value)||0)>=2){candidate=value;best=count}
    if(candidate>=0){
+    // Preserve complete one-pixel paths and loops across every smoothing pass.
+    if(protectedThin[p])continue;
     // A boundary edit must not split the old region or join separate target components.
     // Use complementary 8/4 connectivity for a stable digital-topology test.
-    const orthogonal=[x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1].filter(q=>q>=0&&current[q]===color);
-    // Do not smooth beside a thin branch: its neighboring pixels have at most two
-    // same-color orthogonal links, so changing this junction can erase a path bend.
-    const touchesThinPath=orthogonal.some(q=>{
-     const qx=q%w,qy=(q/w)|0;
-     const degree=(qx>0&&current[q-1]===color?1:0)+(qx+1<w&&current[q+1]===color?1:0)+
-      (qy>0&&current[q-w]===color?1:0)+(qy+1<h&&current[q+w]===color?1:0);
-     return degree<=2;
-    });
-    if(touchesThinPath)continue;
+    const oldNeighbors=neighbors.filter(q=>current[q]===color).length;
+    if(oldNeighbors>0&&oldNeighbors<=2)continue;
     if(localComponentCount(current,w,h,x,y,color,4)>1)continue;
     if(localComponentCount(current,w,h,x,y,candidate,4)!==1)continue;
     next[p]=candidate;
