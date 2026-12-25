@@ -43,8 +43,8 @@ async function saveImage(dataUrl){
  const name=crypto.randomUUID()+'.jpg',target=path.join(ASSET_DIR,name),temp=target+'.tmp';await fs.writeFile(temp,bytes,{flag:'wx'});await fs.rename(temp,target);return name;
 }
 async function removeImage(name){if(!name)return;const safe=path.basename(name);if(safe!==name)return;await fs.unlink(path.join(ASSET_DIR,safe)).catch(error=>{if(error.code!=='ENOENT')throw error})}
-function send(res,status,data){const body=JSON.stringify(data);res.writeHead(status,{'content-type':'application/json; charset=utf-8','content-length':Buffer.byteLength(body),'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(body)}
-function sendBuffer(res,status,type,buffer){res.writeHead(status,{'content-type':type,'content-length':buffer.length,'cache-control':'private, no-store','x-content-type-options':'nosniff'});res.end(buffer)}
+function send(res,status,data){if(res.headersSent){if(!res.writableEnded)res.end();return}const body=JSON.stringify(data);res.writeHead(status,{'content-type':'application/json; charset=utf-8','content-length':Buffer.byteLength(body),'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(body)}
+function sendBuffer(res,status,type,buffer){if(res.headersSent){if(!res.writableEnded)res.end();return}res.writeHead(status,{'content-type':type,'content-length':buffer.length,'cache-control':'private, no-store','x-content-type-options':'nosniff'});res.end(buffer)}
 async function bodyJson(req){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>MAX_BODY)throw Object.assign(new Error('İstek gövdesi çok büyük.'),{status:413});chunks.push(chunk)}try{return JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}')}catch{throw Object.assign(new Error('Geçersiz JSON.'),{status:400})}}
 function validTitle(value){const title=String(value||'').trim();if(!title||title.length>80)throw Object.assign(new Error('Proje adı 1–80 karakter olmalı.'),{status:422});return title}
 async function api(req,res,url){
@@ -79,10 +79,13 @@ async function handler(req,res){
  res.setHeader('content-security-policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
  let url;try{url=new URL(req.url,'http://localhost')}catch{return send(res,400,{error:'Geçersiz URL.'})}
  try{if(url.pathname.startsWith('/api/'))return await api(req,res,url);if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,{error:'Method not allowed.'});
-  let pathname=decodeURIComponent(url.pathname);if(pathname==='/')pathname='/index.html';if(pathname.split('/').some(part=>part.startsWith('.')&&part!=='.'))return send(res,404,{error:'Dosya bulunamadı.'});
+  let pathname;try{pathname=decodeURIComponent(url.pathname)}catch{return send(res,400,{error:'Geçersiz dosya yolu.'})}
+  if(pathname==='/')pathname='/index.html';if(pathname.split('/').some(part=>part.startsWith('.')&&part!=='.'))return send(res,404,{error:'Dosya bulunamadı.'});
   const file=path.resolve(ROOT,'.'+pathname);if(!file.startsWith(ROOT+path.sep))return send(res,403,{error:'Forbidden'});const stat=await fs.stat(file).catch(()=>null);if(!stat||!stat.isFile())return send(res,404,{error:'Dosya bulunamadı.'});
-  const ext=path.extname(file);res.writeHead(200,{'content-type':MIME[ext]||'application/octet-stream','cache-control':ext==='.html'?'no-cache':'public, max-age=3600'});if(req.method==='HEAD')return res.end();fs.createReadStream(file).pipe(res)
- }catch(error){send(res,error.status||500,{error:error.status?error.message:'Sunucu hatası.'})}
+  const ext=path.extname(file),headers={'content-type':MIME[ext]||'application/octet-stream','cache-control':ext==='.html'?'no-cache':'public, max-age=3600'};
+  if(req.method==='HEAD'){res.writeHead(200,headers);return res.end()}
+  const content=await fs.readFile(file);headers['content-length']=content.length;res.writeHead(200,headers);res.end(content)
+ }catch(error){if(res.headersSent){if(!res.writableEnded)res.end();return}send(res,error.status||500,{error:error.status?error.message:'Sunucu hatası.'})}
 }
 if(require.main===module){if(HOST!=='127.0.0.1'&&!API_TOKEN){process.stderr.write('Refusing public bind without API_TOKEN. Set API_TOKEN before exposing this service.\n');process.exit(1)}http.createServer(handler).listen(PORT,HOST,()=>process.stdout.write('Colovario API listening on '+HOST+':'+PORT+'\n'))}
 module.exports={handler,readStore};
