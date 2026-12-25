@@ -13,6 +13,8 @@
 </div>
 <div class="field"><label for="colorCount">Renk sayısı <output id="colorValue">12</output></label><input id="colorCount" type="range" min="4" max="30" step="1" value="12"></div>
 <div class="field"><label for="minArea">Minimum boyanabilir bölge <output id="areaValue">3 mm²</output></label><input id="minArea" type="range" min="1" max="25" step="1" value="3"><small>Bu eşik fiziksel tuval yoğunluğundan piksel alanına dönüştürülür.</small></div>
+<div class="field"><label for="minWidthMm">Minimum bölge genişliği (mm)</label><input id="minWidthMm" type="number" min="0" max="600" step="1" value="0"><small>0: alt sınır uygulanmaz. Dar bölgeler komşu renkle birleştirilebilir.</small></div>
+<div class="field"><label for="minHeightMm">Minimum bölge yüksekliği (mm)</label><input id="minHeightMm" type="number" min="0" max="800" step="1" value="0"><small>0: alt sınır uygulanmaz. Kısa bölgeler komşu renkle birleştirilebilir.</small></div>
 <div class="field"><label for="maxWidthMm">Maksimum bölge genişliği (mm)</label><input id="maxWidthMm" type="number" min="0" max="600" step="1" value="0"><small>0: sınır uygulanmaz. Aşan bölgeler fırça ile bölünebilir.</small></div>
 <div class="field"><label for="maxHeightMm">Maksimum bölge yüksekliği (mm)</label><input id="maxHeightMm" type="number" min="0" max="800" step="1" value="0"><small>0: sınır uygulanmaz. Aşan bölgeler fırça ile bölünebilir.</small></div>
 <div class="field"><label for="lineWidth">Şablon çizgi kalınlığı</label><select id="lineWidth"><option value="0.12">İnce</option><option value="0.18" selected>Standart</option><option value="0.25">Kalın</option></select></div>
