@@ -75,3 +75,22 @@ test('mobile workspace fits a narrow viewport without horizontal overflow',async
  const width=await page.evaluate(()=>document.documentElement.scrollWidth);
  expect(width).toBeLessThanOrEqual(390);
 });
+
+test('a stale failed project load cannot overwrite a newer project result',async({page})=>{
+ let markSlowStarted;
+ const slowStarted=new Promise(resolve=>{markSlowStarted=resolve});
+ await page.route('**/api/projects',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({items:[{id:'slow',title:'Slow project',hasImage:false,hasTemplate:false},{id:'fast',title:'Fast project',hasImage:false,hasTemplate:false}],count:2})}));
+ await page.route('**/api/projects/slow',async route=>{markSlowStarted();await new Promise(resolve=>setTimeout(resolve,250));await route.abort('failed')});
+ await page.route('**/api/projects/fast',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({item:{settings:{},hasImage:false,hasTemplate:false}})}));
+ await page.goto('/');
+ await page.locator('#loadProjects').click();
+ const slow=page.locator('.project-item').filter({hasText:'Slow project'});
+ const fast=page.locator('.project-item').filter({hasText:'Fast project'});
+ await slow.locator('button[data-project]').click();
+ await slowStarted;
+ await fast.locator('button[data-project]').click();
+ await expect(page.locator('#message')).toContainText('Proje ve görsel yüklendi.');
+ await page.waitForTimeout(350);
+ await expect(page.locator('#message')).toContainText('Proje ve görsel yüklendi.');
+ await expect(page.locator('#message')).not.toContainText('Proje yüklenemedi');
+});
