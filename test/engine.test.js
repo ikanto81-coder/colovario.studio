@@ -22,6 +22,20 @@ test('organic boundary smoothing preserves a one-pixel bridge between region hal
  assert.equal(smoothed[7],1);
  assert.equal(E.components(smoothed,5,3).filter(r=>r.color===1).length,1);
 });
+test('physical region dimension validation flags only regions beyond configured limits',()=>{
+ const regions=[
+  {id:0,bounds:{minX:1,maxX:3,minY:2,maxY:3}},
+  {id:1,bounds:{minX:5,maxX:6,minY:1,maxY:2}}
+ ];
+ const oversized=E.validateRegionDimensions(regions,10,8,10,8,25,15);
+ assert.deepEqual(oversized.map(r=>r.id),[0]);
+ assert.equal(oversized[0].widthMm,30);
+ assert.equal(oversized[0].heightMm,20);
+});
+test('physical region dimension validation is disabled when both limits are zero',()=>{
+ const regions=[{id:0,bounds:{minX:0,maxX:9,minY:0,maxY:7}}];
+ assert.deepEqual(E.validateRegionDimensions(regions,10,8,10,8,0,0),[]);
+});
 test('small isolated component is merged into the strongest adjacent color',()=>{const a=Uint8Array.from([0,0,1,0,0,0,0,0,0]),r=E.mergeSmallRegions(a,3,3,2);assert.equal(r.labels[2],0);assert.equal(r.merged,1)});
 test('renderTemplate produces a canvas with nonzero dimensions',()=>{const canvas={getContext(){return {fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){}}}};E.renderTemplate(canvas,Uint8Array.from([0,0,1,1]),2,2,[[255,0,0],[0,0,255]],E.components(Uint8Array.from([0,0,1,1]),2,2));assert.equal(canvas.width,6);assert.equal(canvas.height,6)});
 
