@@ -22,6 +22,7 @@ function cleanSettings(raw){
  cropX:Number.isFinite(Number(raw.cropX))?Math.max(0,Math.min(100,Number(raw.cropX))):50,cropY:Number.isFinite(Number(raw.cropY))?Math.max(0,Math.min(100,Number(raw.cropY))):50,
  zoom:Number.isFinite(Number(raw.zoom))?Math.max(100,Math.min(200,Number(raw.zoom))):100,
  colorCount:Number.isInteger(raw.colorCount)?Math.max(4,Math.min(30,raw.colorCount)):12,minAreaMm2:Number.isFinite(raw.minAreaMm2)?Math.max(1,Math.min(25,raw.minAreaMm2)):3,
+ maxWidthMm:Number.isFinite(Number(raw.maxWidthMm))?Math.max(0,Math.min(600,Number(raw.maxWidthMm))):0,maxHeightMm:Number.isFinite(Number(raw.maxHeightMm))?Math.max(0,Math.min(800,Number(raw.maxHeightMm))):0,
  lineWidth:[.12,.18,.25].includes(Number(raw.lineWidth))?Number(raw.lineWidth):.18,
  imageWidth:Number.isInteger(raw.imageWidth)?Math.max(0,Math.min(1200,raw.imageWidth)):0,imageHeight:Number.isInteger(raw.imageHeight)?Math.max(0,Math.min(1200,raw.imageHeight)):0};
 }
@@ -55,7 +56,7 @@ function cleanTemplateMeta(raw,byteLength){
  if(entries.length>10000)throw Object.assign(new Error('Şablon numara konumları sınırı aşıyor.'),{status:422});
  const labelPositions={};
  for(const [key,value] of entries){const id=Number(key),x=Number(value?.x),y=Number(value?.y);if(Number.isInteger(id)&&id>=0&&Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<width&&y>=0&&y<height)labelPositions[id]={x,y}}
- const generationStats=raw.generationStats&&typeof raw.generationStats==='object'?{mergedCount:Math.max(0,Math.floor(Number(raw.generationStats.mergedCount)||0)),remainingSmall:Math.max(0,Math.floor(Number(raw.generationStats.remainingSmall)||0))}:null;
+ const generationStats=raw.generationStats&&typeof raw.generationStats==='object'?{mergedCount:Math.max(0,Math.floor(Number(raw.generationStats.mergedCount)||0)),remainingSmall:Math.max(0,Math.floor(Number(raw.generationStats.remainingSmall)||0)),oversizedRegions:Array.isArray(raw.generationStats.oversizedRegions)?raw.generationStats.oversizedRegions.slice(0,10000).map(r=>({id:Math.max(0,Math.floor(Number(r?.id)||0)),widthMm:Math.max(0,Number(r?.widthMm)||0),heightMm:Math.max(0,Number(r?.heightMm)||0)})):[]}:null;
  return {width,height,palette:raw.palette.map(c=>c.slice()),labelPositions,generationStats};
 }
 async function saveTemplate(data,meta){
