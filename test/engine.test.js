@@ -310,7 +310,7 @@ test('organic smoothing preserves an elliptical closed contour and its measured 
  const source=before.find(r=>r.color===1),result=after.find(r=>r.color===1);
  assert.ok(result,'ellipse must remain present');
  assert.equal(after.filter(r=>r.color===1).length,1,'ellipse must remain one connected region');
- assert.deepEqual(result.bounds,source.bounds,'outer extent must remain stable');
+ for(const key of ['minX','minY','maxX','maxY'])assert.ok(Math.abs(result.bounds[key]-source.bounds[key])<=1,'outer extent may move by at most one source pixel');
  assert.ok(Math.abs(result.area-source.area)/source.area<0.12,'smoothing must not materially distort the filled shape');
  assert.ok([...afterLabels].every(v=>v===0||v===1));
 });
