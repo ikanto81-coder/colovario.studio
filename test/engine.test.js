@@ -50,6 +50,10 @@ test('physical dimension validation rejects invalid canvas geometry',()=>{
  assert.throws(()=>E.validateRegionDimensions([],0,8,10,8),/ölçüleri geçersiz/);
  assert.throws(()=>E.validateRegionDimensions([],10,8,0,8),/tuval ölçüleri geçersiz/);
 });
+test('physical dimension validation rejects contradictory minimum and maximum limits',()=>{
+ const regions=[{id:0,bounds:{minX:0,maxX:2,minY:0,maxY:2}}];
+ assert.throws(()=>E.validateRegionDimensions(regions,10,10,10,10,20,0,30,0),/maksimum ölçüden büyük olamaz/);
+});
 test('physical region dimension validation is disabled when both limits are zero',()=>{
  const regions=[{id:0,bounds:{minX:0,maxX:9,minY:0,maxY:7}}];
  assert.deepEqual(E.validateRegionDimensions(regions,10,8,10,8,0,0),[]);
