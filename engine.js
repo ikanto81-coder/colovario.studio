@@ -229,7 +229,11 @@ function mergeSmallRegions(labels,w,h,minArea,maxPasses=8,palette=null){
   // Apply all choices against the same immutable pass snapshot. This avoids
   // stale component areas and boundary counts when neighboring regions merge.
   const next=labels.slice();
-  for(const [regionId,target] of targets){
+  for(const [regionId,initialTarget] of targets){
+   // Resolve chains of undersized neighbors against the same snapshot so a
+   // whole small-region corridor can reach its final viable color in one pass.
+   let target=initialTarget;
+   while(targets.has(target.id))target=targets.get(target.id);
    const region=regions[regionId];
    for(let i=region.start;i<region.start+region.area;i++)next[regions.pixelOrder[i]]=target.color;
   }
