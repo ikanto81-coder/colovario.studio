@@ -4,6 +4,15 @@ const E=require('../engine.js');
 test('RGB to Lab returns finite perceptual coordinates',()=>{const v=E.rgbToLab(255,0,0);assert.equal(v.length,3);assert.ok(v.every(Number.isFinite));assert.ok(v[0]>40&&v[0]<60)});
 test('quantize creates a label for every source pixel and a bounded palette',()=>{const d=new Uint8ClampedArray([255,0,0,255,0,255,0,255,0,0,255,255,250,0,0,255]);const q=E.quantize(d,2,2,3,4);assert.equal(q.labels.length,4);assert.ok(q.palette.length<=3);assert.ok([...q.labels].every(x=>x<q.palette.length))});
 test('components detects disconnected regions with the same color',()=>{const c=E.components(Uint8Array.from([0,1,1,0]),4,1);assert.equal(c.length,3);assert.deepEqual(c.map(x=>x.area),[1,2,1])});
+test('organic boundary smoothing rounds isolated pixel corners without deleting the region',()=>{
+ const labels=new Uint8Array(25);
+ for(let y=1;y<=3;y++)for(let x=1;x<=3;x++)labels[y*5+x]=1;
+ const smoothed=E.smoothRegionBoundaries(labels,5,5,1);
+ assert.equal(smoothed[6],0);
+ assert.equal(smoothed[12],1);
+ assert.equal(E.components(smoothed,5,5).find(r=>r.color===1).area,8);
+ assert.equal(labels[6],1);
+});
 test('small isolated component is merged into the strongest adjacent color',()=>{const a=Uint8Array.from([0,0,1,0,0,0,0,0,0]),r=E.mergeSmallRegions(a,3,3,2);assert.equal(r.labels[2],0);assert.equal(r.merged,1)});
 test('renderTemplate produces a canvas with nonzero dimensions',()=>{const canvas={getContext(){return {fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){}}}};E.renderTemplate(canvas,Uint8Array.from([0,0,1,1]),2,2,[[255,0,0],[0,0,255]],E.components(Uint8Array.from([0,0,1,1]),2,2));assert.equal(canvas.width,6);assert.equal(canvas.height,6)});
 
