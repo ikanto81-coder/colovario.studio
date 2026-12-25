@@ -57,6 +57,14 @@ test('a saved project restores its source image, generated template and settings
  await expect(page.locator('.project-item').filter({hasText:title})).toHaveCount(0);
 });
 
+test('maximum physical region dimensions are reported for manual splitting',async({page})=>{
+ await page.goto('/');
+ await page.locator('#demo').click();
+ await page.locator('#maxWidthMm').fill('1');
+ await page.locator('#generate').click();
+ await expect(page.locator('#summary')).toContainText('bölge maksimum ölçüyü aşıyor',{timeout:60000});
+ await expect(page.locator('#message')).toContainText('Fırça moduyla');
+});
 test('mobile workspace fits a narrow viewport without horizontal overflow',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('/');
