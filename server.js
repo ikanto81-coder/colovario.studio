@@ -62,7 +62,7 @@ async function saveTemplate(data,meta){
  if(typeof data!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))throw Object.assign(new Error('Şablon verisi geçersiz.'),{status:422});
  const bytes=Buffer.from(data,'base64');
  if(bytes.length<1||bytes.length>1.2*1024*1024)throw Object.assign(new Error('Şablon verisi boyut sınırını aşıyor.'),{status:422});
- const clean=cleanTemplateMeta(meta,bytes.length),name=crypto.randomUUID()+'.bin',target=path.join(ASSET_DIR,name),temp=target+'.tmp';
+ const clean=cleanTemplateMeta(meta,bytes.length);if(bytes.some(value=>value>=clean.palette.length))throw Object.assign(new Error('Şablon etiketlerinde geçersiz renk indeksi var.'),{status:422});const name=crypto.randomUUID()+'.bin',target=path.join(ASSET_DIR,name),temp=target+'.tmp';
  await fs.writeFile(temp,bytes,{flag:'wx'});await fs.rename(temp,target);return {name,meta:clean};
 }
 async function removeAsset(name){if(!name)return;const safe=path.basename(name);if(safe!==name)return;await fs.unlink(path.join(ASSET_DIR,safe)).catch(error=>{if(error.code!=='ENOENT')throw error})}
