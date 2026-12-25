@@ -64,7 +64,7 @@ function components(labels,w,h,options={}){
 function smoothRegionBoundaries(labels,w,h,passes=1){
  if(!labels||labels.length!==w*h)throw new Error('Bölge verisi ve ölçüler eşleşmiyor.');
  let current=labels;
- const rounds=clamp(Math.floor(passes),0,1);
+ const rounds=clamp(Math.floor(passes),0,2);
  for(let pass=0;pass<rounds;pass++){
   const next=current.slice();
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
