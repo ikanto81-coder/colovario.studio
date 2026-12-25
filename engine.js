@@ -23,39 +23,47 @@ function quantize(imageData,width,height,k=12,iterations=10){
  for(let p=0;p<labels.length;p++)labels[p]=remap[labels[p]];
  return {labels,palette:compactPalette};
 }
-function components(labels,w,h){
- const n=w*h,seen=new Uint8Array(n),queue=new Int32Array(n),distanceQueue=new Int32Array(n),depth=new Uint32Array(n),pixelOrder=new Int32Array(n),out=[];let cursor=0;
+function components(labels,w,h,options={}){
+ const n=w*h,includePixelOrder=options.pixelOrder!==false,computeAnchors=options.anchors!==false;
+ const seen=new Uint8Array(n),queue=new Int32Array(n),pixelOrder=includePixelOrder?new Int32Array(n):null,distanceQueue=computeAnchors?new Int32Array(n):null,depth=computeAnchors?new Uint32Array(n):null,out=[];let cursor=0;
  for(let seed=0;seed<n;seed++){
   if(seen[seed])continue;
   const color=labels[seed];let head=0,tail=0,sx=0,sy=0,minX=w,minY=h,maxX=0,maxY=0;
   seen[seed]=1;queue[tail++]=seed;
   while(head<tail){
    const p=queue[head++],x=p%w,y=(p/w)|0;sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
-   const ns=[x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1];
-   for(const q of ns)if(q>=0&&!seen[q]&&labels[q]===color){seen[q]=1;queue[tail++]=q}
+   if(x>0){const q=p-1;if(!seen[q]&&labels[q]===color){seen[q]=1;queue[tail++]=q}}
+   if(x+1<w){const q=p+1;if(!seen[q]&&labels[q]===color){seen[q]=1;queue[tail++]=q}}
+   if(y>0){const q=p-w;if(!seen[q]&&labels[q]===color){seen[q]=1;queue[tail++]=q}}
+   if(y+1<h){const q=p+w;if(!seen[q]&&labels[q]===color){seen[q]=1;queue[tail++]=q}}
   }
-  pixelOrder.set(queue.subarray(0,tail),cursor);
-  let distanceTail=0;
-  for(let i=0;i<tail;i++){
-   const p=queue[i],x=p%w,y=(p/w)|0;
-   if(x===0||x===w-1||y===0||y===h-1||labels[p-1]!==color||labels[p+1]!==color||labels[p-w]!==color||labels[p+w]!==color){depth[p]=1;distanceQueue[distanceTail++]=p}
-  }
-  let anchor=distanceQueue[0],anchorDepth=1,distanceHead=0;
-  while(distanceHead<distanceTail){
-   const p=distanceQueue[distanceHead++],x=p%w,y=(p/w)|0,nextDepth=depth[p]+1;
-   const ns=[x>0?p-1:-1,x+1<w?p+1:-1,y>0?p-w:-1,y+1<h?p+w:-1];
-   for(const q of ns)if(q>=0&&labels[q]===color&&depth[q]===0){depth[q]=nextDepth;distanceQueue[distanceTail++]=q;if(nextDepth>anchorDepth){anchorDepth=nextDepth;anchor=q}}
+  if(pixelOrder)pixelOrder.set(queue.subarray(0,tail),cursor);
+  let anchor=queue[0],anchorDepth=0;
+  if(computeAnchors){
+   let distanceTail=0;
+   for(let i=0;i<tail;i++){
+    const p=queue[i],x=p%w,y=(p/w)|0;
+    if(x===0||x===w-1||y===0||y===h-1||labels[p-1]!==color||labels[p+1]!==color||labels[p-w]!==color||labels[p+w]!==color){depth[p]=1;distanceQueue[distanceTail++]=p}
+   }
+   anchor=distanceQueue[0];anchorDepth=1;let distanceHead=0;
+   while(distanceHead<distanceTail){
+    const p=distanceQueue[distanceHead++],x=p%w,y=(p/w)|0,nextDepth=depth[p]+1;
+    if(x>0){const q=p-1;if(labels[q]===color&&depth[q]===0){depth[q]=nextDepth;distanceQueue[distanceTail++]=q;if(nextDepth>anchorDepth){anchorDepth=nextDepth;anchor=q}}}
+    if(x+1<w){const q=p+1;if(labels[q]===color&&depth[q]===0){depth[q]=nextDepth;distanceQueue[distanceTail++]=q;if(nextDepth>anchorDepth){anchorDepth=nextDepth;anchor=q}}}
+    if(y>0){const q=p-w;if(labels[q]===color&&depth[q]===0){depth[q]=nextDepth;distanceQueue[distanceTail++]=q;if(nextDepth>anchorDepth){anchorDepth=nextDepth;anchor=q}}}
+    if(y+1<h){const q=p+w;if(labels[q]===color&&depth[q]===0){depth[q]=nextDepth;distanceQueue[distanceTail++]=q;if(nextDepth>anchorDepth){anchorDepth=nextDepth;anchor=q}}}
+   }
   }
   const cx=sx/tail,cy=sy/tail;
-  out.push({id:out.length,color,start:cursor,area:tail,cx,cy,anchorX:anchor%w,anchorY:(anchor/w)|0,anchorDepth,bounds:{minX,minY,maxX,maxY}});
+  out.push({id:out.length,color,start:cursor,area:tail,cx,cy,anchorX:computeAnchors?anchor%w:Math.round(cx),anchorY:computeAnchors?(anchor/w)|0:Math.round(cy),anchorDepth,bounds:{minX,minY,maxX,maxY}});
   cursor+=tail;
  }
- out.pixelOrder=pixelOrder;return out;
+ if(pixelOrder)out.pixelOrder=pixelOrder;return out;
 }
 function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
  let merged=0;
  for(let pass=0;pass<maxPasses;pass++){
-  let changed=false;const regions=components(labels,w,h),order=regions.pixelOrder;regions.sort((a,b)=>a.area-b.area);
+  let changed=false;const regions=components(labels,w,h,{anchors:false}),order=regions.pixelOrder;regions.sort((a,b)=>a.area-b.area);
   for(const region of regions){
    if(region.area>=minArea)continue;
    const border=new Map();
@@ -66,7 +74,7 @@ function mergeSmallRegions(labels,w,h,minArea,maxPasses=8){
   }
   if(!changed)break;
  }
- const finalComponents=components(labels,w,h);
+ const finalComponents=components(labels,w,h,{anchors:false,pixelOrder:false});
  return {labels,merged,components:finalComponents,remainingSmall:finalComponents.filter(region=>region.area<minArea).length};
 }
 function interiorAnchor(region,labels,w,h){
