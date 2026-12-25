@@ -89,7 +89,7 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
       if(qx+1<w)adjacent.push(q+1);
       if(qy>0)adjacent.push(q-w);
       if(qy+1<h)adjacent.push(q+w);
-      for(const n of adjacent)if(!visited.has(n)&&current[n]===color){visited.add(n);queue.push(n)}
+      for(const n of adjacent)if(n!==p&&!visited.has(n)&&current[n]===color){visited.add(n);queue.push(n)}
      }
      if(sameNeighbors.some(q=>!visited.has(q)))continue;
     }
