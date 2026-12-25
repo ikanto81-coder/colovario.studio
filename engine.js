@@ -64,6 +64,29 @@ function components(labels,w,h,options={}){
  }
  if(pixelOrder)out.pixelOrder=pixelOrder;return out;
 }
+function localComponentCount(labels,w,h,x,y,color,connectivity){
+ const cells=[];
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  if(dx===0&&dy===0)continue;
+  const px=x+dx,py=y+dy;
+  if(px>=0&&py>=0&&px<w&&py<h&&labels[py*w+px]===color)cells.push({x:px,y:py,seen:false});
+ }
+ let count=0;
+ for(const cell of cells){
+  if(cell.seen)continue;
+  count++;
+  const queue=[cell];cell.seen=true;
+  for(let head=0;head<queue.length;head++){
+   const current=queue[head];
+   for(const next of cells){
+    if(next.seen)continue;
+    const dx=Math.abs(next.x-current.x),dy=Math.abs(next.y-current.y);
+    if((connectivity===8?Math.max(dx,dy)===1:dx+dy===1)){next.seen=true;queue.push(next)}
+   }
+  }
+ }
+ return count;
+}
 function smoothRegionBoundaries(labels,w,h,passes=1){
  if(!labels||labels.length!==w*h)throw new Error('Bölge verisi ve ölçüler eşleşmiyor.');
  let current=labels;
@@ -82,31 +105,10 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    let candidate=-1,best=4;
    for(const [value,count] of counts)if(count>best&&(orthogonal.get(value)||0)>=2){candidate=value;best=count}
    if(candidate>=0){
-    const sameNeighbors=neighbors.filter(q=>current[q]===color);
-    const originalSameNeighbors=neighbors.filter(q=>labels[q]===color).length;
-    if(originalSameNeighbors>0&&originalSameNeighbors<=2)continue;
-    let hasLocalBlock=false;
-    for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){
-     const bx=x+dx,by=y+dy;
-     if(bx<0||by<0||bx+1>=w||by+1>=h)continue;
-     const a=by*w+bx;
-     if(current[a]===color&&current[a+1]===color&&current[a+w]===color&&current[a+w+1]===color)hasLocalBlock=true;
-    }
-    if(sameNeighbors.length>=2&&!hasLocalBlock)continue;
-    if(sameNeighbors.length>0&&sameNeighbors.length<=2)continue;
-    if(sameNeighbors.length>1){
-     const visited=new Set([p]),queue=[sameNeighbors[0]];
-     visited.add(sameNeighbors[0]);
-     for(let head=0;head<queue.length;head++){
-      const q=queue[head],qx=q%w,qy=(q/w)|0,adjacent=[];
-      if(qx>0)adjacent.push(q-1);
-      if(qx+1<w)adjacent.push(q+1);
-      if(qy>0)adjacent.push(q-w);
-      if(qy+1<h)adjacent.push(q+w);
-      for(const n of adjacent)if(n!==p&&!visited.has(n)&&current[n]===color&&Math.abs((n%w)-x)<=1&&Math.abs(((n/w)|0)-y)<=1){visited.add(n);queue.push(n)}
-     }
-     if(sameNeighbors.some(q=>!visited.has(q)))continue;
-    }
+    // A boundary edit must not split the old region or join separate target components.
+    // Use complementary 8/4 connectivity for a stable digital-topology test.
+    if(localComponentCount(current,w,h,x,y,color,8)!==1)continue;
+    if(localComponentCount(current,w,h,x,y,candidate,4)!==1)continue;
     next[p]=candidate;
    }
   }
