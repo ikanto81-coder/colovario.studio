@@ -7,9 +7,9 @@ test('demo generates an editable template and exports a vector PDF',async({page}
  await page.locator('#generate').click();
  await expect(page.locator('#downloadPdf')).toBeEnabled({timeout:60000});
  await expect(page.locator('#palette .swatch').first()).toBeVisible();
- console.log('before click',await page.evaluate(()=>window.__colovarioDebug()));
- await page.evaluate(()=>{const c=document.querySelector('#preview'),r=c.getBoundingClientRect();c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))});
- console.log('after click',await page.evaluate(()=>window.__colovarioDebug()));
+ await page.locator('#preview').scrollIntoViewIfNeeded();
+ const canvasBox=await page.locator('#preview').boundingBox();
+ await page.locator('#preview').click({position:{x:canvasBox.width/2,y:canvasBox.height/2}});
  await expect(page.locator('#selectionInfo')).toContainText('Bölge');
  await page.locator('#moveLabelMode').click();
  await expect(page.locator('#moveLabelMode')).toHaveClass(/active/);

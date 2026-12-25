@@ -113,7 +113,6 @@ function selectRegion(e){
  const p=canvasPoint($('preview'),e,state.width,state.height),index=p.y*state.width+p.x;
  if(index<0||index>=state.labels.length)return;
  const color=state.labels[index],id=state.regionIds?.[index];
- window.__lastSelectDebug={index,color,id,processed:state.processed,paintMode:state.paintMode,labelMode:state.labelMode,regions:state.regions.length};
  let region=state.regions.find(r=>r.id===id&&r.color===color);
  if(!region)region=state.regions.find(r=>r.color===color);
  if(!region)return;
@@ -130,7 +129,7 @@ function selectRegion(e){
   state.selectedRegion=region;renderEditor();setMessage('Numara konumu güncellendi.','success');return;
  }
  if(state.paintMode)return;
- state.selectedRegion=region;window.__lastSelectDebug.regionFound=true;renderEditor();
+ state.selectedRegion=region;renderEditor();
 }
 $('preview').addEventListener('click',selectRegion);
 function paintAt(e){const p=canvasPoint($('preview'),e,state.width,state.height),radius=Number($('brushSize').value),color=Number($('paintColor').value);for(let y=Math.max(0,p.y-radius);y<=Math.min(state.height-1,p.y+radius);y++)for(let x=Math.max(0,p.x-radius);x<=Math.min(state.width-1,p.x+radius);x++)if((x-p.x)**2+(y-p.y)**2<=radius*radius)state.labels[y*state.width+x]=color}
@@ -150,5 +149,4 @@ $('cropX').addEventListener('input',e=>$('cropXValue').textContent=e.target.valu
 $('cropY').addEventListener('input',e=>$('cropYValue').textContent=e.target.value+'%');
 $('zoom').addEventListener('input',e=>$('zoomValue').textContent=e.target.value+'%');
 $('loadProjects').addEventListener('click',loadProjects);
-window.__colovarioDebug=()=>({processed:state.processed,width:state.width,height:state.height,labels:state.labels?.length,regionIds:state.regionIds?.length,regions:state.regions.length,palette:state.palette.length,selectedRegion:state.selectedRegion,preview:document.querySelector('#preview').getBoundingClientRect().toJSON(),lastSelect:window.__lastSelectDebug||null});
 })();
