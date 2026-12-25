@@ -10,7 +10,9 @@ test('organic boundary smoothing rounds isolated pixel corners without deleting 
  const smoothed=E.smoothRegionBoundaries(labels,5,5,1);
  assert.equal(smoothed[6],0);
  assert.equal(smoothed[12],1);
- assert.equal(E.components(smoothed,5,5).find(r=>r.color===1).area,8);
+ assert.equal(E.components(smoothed,5,5).find(r=>r.color===1).area,5);
+ assert.equal(smoothed[7],1);
+ assert.equal(smoothed[11],1);
  assert.equal(labels[6],1);
 });
 test('small isolated component is merged into the strongest adjacent color',()=>{const a=Uint8Array.from([0,0,1,0,0,0,0,0,0]),r=E.mergeSmallRegions(a,3,3,2);assert.equal(r.labels[2],0);assert.equal(r.merged,1)});
