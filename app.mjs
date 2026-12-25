@@ -67,10 +67,13 @@ function renderCurrentTemplate(){
  $('preview').hidden=false;$('empty').hidden=true;state.processed=true;$('downloadPng').disabled=false;$('downloadHighRes').disabled=false;$('downloadPdf').disabled=false;
  renderPalette();renderEditor();
  $('imageInfo').textContent=(state.source?state.source.width+' × '+state.source.height+' px'+(state.sourceLabel?' · '+state.sourceLabel:'')+' · ':'')+state.width+' × '+state.height+' px · düzenlenebilir şablon';
- const mergeStats=state.generationStats;$('summary').textContent=state.regions.length+' bağlantılı bölge · '+state.palette.length+' renk · '+renderStats.skippedLabels+' numara gösterilemedi'+(mergeStats?' · '+mergeStats.mergedCount+' küçük bölge birleştirildi · '+mergeStats.remainingSmall+' küçük bölge kaldı':'')+(mergeStats?.oversizedRegions?.length?' · '+mergeStats.oversizedRegions.length+' bölge maksimum ölçüyü aşıyor':'');
+ const mergeStats=state.generationStats,quality=mergeStats?.geometryQuality;
+ const qualityText=quality?' · yumuşatma sapması: alan %'+quality.maxAreaChangePct.toFixed(1)+' / çevre %'+quality.maxPerimeterChangePct.toFixed(1)+' · sınır kayması '+quality.maxBoundsShiftPx+' px':'';
+ $('summary').textContent=state.regions.length+' bağlantılı bölge · '+state.palette.length+' renk · '+renderStats.skippedLabels+' numara gösterilemedi'+(mergeStats?' · '+mergeStats.mergedCount+' küçük bölge birleştirildi · '+mergeStats.remainingSmall+' küçük bölge kaldı':'')+(mergeStats?.oversizedRegions?.length?' · '+mergeStats.oversizedRegions.length+' bölge maksimum ölçüyü aşıyor':'')+qualityText;
  const warnings=[];
  if(renderStats.skippedLabels)warnings.push('Bazı bölgeler için numara yerleşimi güvenli bulunmadığından atlandı.');
  if(mergeStats?.oversizedRegions?.length)warnings.push(mergeStats.oversizedRegions.length+' bölge belirlediğiniz maksimum fiziksel ölçüyü aşıyor. Fırça moduyla bu bölgeleri küçültebilirsiniz.');
+ if(quality&&(quality.maxAreaChangePct>12||quality.maxPerimeterChangePct>15||quality.maxBoundsShiftPx>1||quality.componentCountDelta>0))warnings.push('Organik yumuşatma kalite kontrolünde yüksek geometri sapması bulundu. Görseli kontrol edin; alan/çevre eşikleri %12/%15, sınır kayması 1 pikseldir.');
  if(warnings.length)setMessage(warnings.join(' '),'warning');else setMessage('Şablon güncellendi.','success');
  return renderStats;
 }
@@ -78,7 +81,7 @@ function finishGeneration(data){
  if(data.error)throw new Error(data.error);
  state.labels=new Uint8Array(data.labels);state.regionIds=new Uint32Array(data.regionIds);
  state.palette=data.palette;state.regions=data.regions;state.width=data.width;state.height=data.height;
- state.labelPositions={};state.labelMode=false;state.lastRenderStats=null;state.generationStats={mergedCount:data.mergedCount||0,remainingSmall:data.remainingSmall||0,oversizedRegions:data.oversizedRegions||[]};state.undoStack=[];renderCurrentTemplate();
+ state.labelPositions={};state.labelMode=false;state.lastRenderStats=null;state.generationStats={mergedCount:data.mergedCount||0,remainingSmall:data.remainingSmall||0,oversizedRegions:data.oversizedRegions||[],geometryQuality:data.geometryQuality||null};state.undoStack=[];renderCurrentTemplate();
 }
 async function generate(){
  if(!state.source){setMessage('Önce fotoğraf yükleyin veya örnek görseli seçin.','error');return}
