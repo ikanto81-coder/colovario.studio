@@ -80,6 +80,8 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    for(const [value,count] of counts)if(count>best&&(orthogonal.get(value)||0)>=2){candidate=value;best=count}
    if(candidate>=0){
     const sameNeighbors=neighbors.filter(q=>current[q]===color);
+    const originalSameNeighbors=neighbors.filter(q=>labels[q]===color).length;
+    if(sameNeighbors.length<=2&&originalSameNeighbors>0)continue;
     let hasLocalBlock=false;
     for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){
      const bx=x+dx,by=y+dy;
