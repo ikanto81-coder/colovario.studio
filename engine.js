@@ -181,17 +181,17 @@ function measureGeometry(labels,w,h){
  }
  return [...byColor.values()].sort((a,b)=>a.color-b.color);
 }
-function validateRegionDimensions(regions,w,h,canvasWidthCm,canvasHeightCm,maxWidthMm=0,maxHeightMm=0){
+function validateRegionDimensions(regions,w,h,canvasWidthCm,canvasHeightCm,maxWidthMm=0,maxHeightMm=0,minWidthMm=0,minHeightMm=0){
+ if(!Array.isArray(regions)||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)throw new Error('Fiziksel bölge ölçüleri geçersiz.');
  const pxWidthMm=Number(canvasWidthCm)*10/w,pxHeightMm=Number(canvasHeightCm)*10/h;
- const maxW=Math.max(0,Number(maxWidthMm)||0),maxH=Math.max(0,Number(maxHeightMm)||0);
- return regions.filter(region=>{
+ if(!Number.isFinite(pxWidthMm)||!Number.isFinite(pxHeightMm)||pxWidthMm<=0||pxHeightMm<=0)throw new Error('Fiziksel tuval ölçüleri geçersiz.');
+ const maxW=Math.max(0,Number(maxWidthMm)||0),maxH=Math.max(0,Number(maxHeightMm)||0),minW=Math.max(0,Number(minWidthMm)||0),minH=Math.max(0,Number(minHeightMm)||0);
+ return regions.map(region=>{
   const bounds=region.bounds||{minX:0,minY:0,maxX:w-1,maxY:h-1};
   const widthMm=(bounds.maxX-bounds.minX+1)*pxWidthMm,heightMm=(bounds.maxY-bounds.minY+1)*pxHeightMm;
-  return (maxW>0&&widthMm>maxW)||(maxH>0&&heightMm>maxH);
- }).map(region=>{
-  const bounds=region.bounds||{minX:0,minY:0,maxX:w-1,maxY:h-1};
-  return {id:region.id,widthMm:(bounds.maxX-bounds.minX+1)*pxWidthMm,heightMm:(bounds.maxY-bounds.minY+1)*pxHeightMm};
- });
+  const tooWide=maxW>0&&widthMm>maxW,tooTall=maxH>0&&heightMm>maxH,tooNarrow=minW>0&&widthMm<minW,tooShort=minH>0&&heightMm<minH;
+  return {id:region.id,widthMm,heightMm,tooWide,tooTall,tooNarrow,tooShort};
+ }).filter(region=>region.tooWide||region.tooTall||region.tooNarrow||region.tooShort);
 }
 function mergeSmallRegions(labels,w,h,minArea,maxPasses=8,palette=null){
  const paletteLabs=Array.isArray(palette)?palette.map(rgb=>rgbToLab(rgb[0],rgb[1],rgb[2])):null;
