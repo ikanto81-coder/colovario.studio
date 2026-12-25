@@ -156,23 +156,33 @@ function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(x+1<w&&labels[p]!==labels[p+1]){ctx.moveTo((x+1)*scale,y*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}if(y+1<h&&labels[p]!==labels[p+w]){ctx.moveTo(x*scale,(y+1)*scale);ctx.lineTo((x+1)*scale,(y+1)*scale)}}ctx.stroke();
  ctx.fillStyle='#242424';ctx.textAlign='center';ctx.textBaseline='middle';
  const cells=new Map(),cellSize=32,drawnRegionIds=[];let drawnLabels=0,skippedLabels=0;
+ const overlaps=box=>{const gx0=Math.floor(box.left/cellSize),gx1=Math.floor(box.right/cellSize),gy0=Math.floor(box.top/cellSize),gy1=Math.floor(box.bottom/cellSize);for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++)for(const p of cells.get(gx+','+gy)||[])if(box.left<p.right&&box.right>p.left&&box.top<p.bottom&&box.bottom>p.top)return true;return false};
+ const reserve=box=>{const gx0=Math.floor(box.left/cellSize),gx1=Math.floor(box.right/cellSize),gy0=Math.floor(box.top/cellSize),gy1=Math.floor(box.bottom/cellSize);for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){const key=gx+','+gy;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(box)}};
+ const fitsRegion=(box,color)=>{
+  if(box.left<0||box.top<0||box.right>canvas.width||box.bottom>canvas.height)return false;
+  const minX=Math.max(0,Math.floor(box.left/scale)),maxX=Math.min(w-1,Math.ceil(box.right/scale)-1),minY=Math.max(0,Math.floor(box.top/scale)),maxY=Math.min(h-1,Math.ceil(box.bottom/scale)-1);
+  for(let py=minY;py<=maxY;py++)for(let px=minX;px<=maxX;px++)if(labels[py*w+px]!==color)return false;
+  return true;
+ };
  for(const r of regions.slice().sort((a,b)=>b.area-a.area)){
   if(r.area<12){skippedLabels++;continue}
-  const manual=labelPositions&&labelPositions[r.id],a=manual&&Number.isFinite(manual.x)&&Number.isFinite(manual.y)?{x:manual.x,y:manual.y}:Number.isFinite(r.anchorX)?{x:r.anchorX,y:r.anchorY}:interiorAnchor(r,labels,w,h);
+  const manual=labelPositions&&labelPositions[r.id],hasManual=manual&&Number.isFinite(manual.x)&&Number.isFinite(manual.y);
+  const anchor=hasManual?{x:manual.x,y:manual.y}:Number.isFinite(r.anchorX)?{x:r.anchorX,y:r.anchorY}:interiorAnchor(r,labels,w,h);
   const font=clamp(Math.sqrt(r.area)*scale*.34,minFont,scale*14);if(font<minFont){skippedLabels++;continue}
   const text=String(r.color+1);ctx.font='600 '+font+'px system-ui, sans-serif';
   const textWidth=ctx.measureText?ctx.measureText(text).width:font*.65*text.length;
-  const box={left:(a.x+.5)*scale-textWidth/2-2,right:(a.x+.5)*scale+textWidth/2+2,top:(a.y+.5)*scale-font*.65-2,bottom:(a.y+.5)*scale+font*.65+2};
-  if(box.left<0||box.top<0||box.right>canvas.width||box.bottom>canvas.height){skippedLabels++;continue}
-  const minX=Math.max(0,Math.floor(box.left/scale)),maxX=Math.min(w-1,Math.ceil(box.right/scale)-1),minY=Math.max(0,Math.floor(box.top/scale)),maxY=Math.min(h-1,Math.ceil(box.bottom/scale)-1);
-  let insideRegion=true;
-  for(let py=minY;py<=maxY&&insideRegion;py++)for(let px=minX;px<=maxX;px++)if(labels[py*w+px]!==r.color){insideRegion=false;break}
-  if(!insideRegion){skippedLabels++;continue}
-  let overlap=false;const gx0=Math.floor(box.left/cellSize),gx1=Math.floor(box.right/cellSize),gy0=Math.floor(box.top/cellSize),gy1=Math.floor(box.bottom/cellSize);
-  for(let gx=gx0;gx<=gx1&&!overlap;gx++)for(let gy=gy0;gy<=gy1&&!overlap;gy++)for(const p of cells.get(gx+','+gy)||[])if(box.left<p.right&&box.right>p.left&&box.top<p.bottom&&box.bottom>p.top){overlap=true;break}
-  if(overlap){skippedLabels++;continue}
-  for(let gx=gx0;gx<=gx1;gx++)for(let gy=gy0;gy<=gy1;gy++){const key=gx+','+gy;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(box)}
-  drawnLabels++;drawnRegionIds.push(r.id);ctx.fillText(text,(a.x+.5)*scale,(a.y+.5)*scale);
+  const makeBox=a=>({left:(a.x+.5)*scale-textWidth/2-2,right:(a.x+.5)*scale+textWidth/2+2,top:(a.y+.5)*scale-font*.65-2,bottom:(a.y+.5)*scale+font*.65+2});
+  const candidates=[anchor];
+  if(!hasManual&&regions.pixelOrder&&r.area>1){
+   const step=Math.max(1,Math.floor(r.area/96)),seen=new Set([anchor.x+','+anchor.y]),sampled=[];
+   for(let i=Math.floor(step/2);i<r.area;i+=step){const p=regions.pixelOrder[r.start+i],point={x:p%w,y:(p/w)|0},key=point.x+','+point.y;if(!seen.has(key)){seen.add(key);sampled.push(point)}}
+   sampled.sort((a,b)=>(a.x-anchor.x)**2+(a.y-anchor.y)**2-((b.x-anchor.x)**2+(b.y-anchor.y)**2));
+   candidates.push(...sampled);
+  }
+  let placed=null;
+  for(const point of candidates){const box=makeBox(point);if(!fitsRegion(box,r.color)||overlaps(box))continue;placed={point,box};break}
+  if(!placed){skippedLabels++;continue}
+  reserve(placed.box);drawnLabels++;drawnRegionIds.push(r.id);ctx.fillText(text,(placed.point.x+.5)*scale,(placed.point.y+.5)*scale);
  }
  return {drawnLabels,skippedLabels,drawnRegionIds};
 }
