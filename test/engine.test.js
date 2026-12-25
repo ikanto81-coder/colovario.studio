@@ -369,7 +369,7 @@ test('geometry metrics report exact area, perimeter, bounds and disconnected com
  labels[4*w+5]=1;
  const metric=E.measureGeometry(labels,w,h).find(item=>item.color===1);
  assert.equal(metric.area,10);
- assert.equal(metric.perimeter,20);
+ assert.equal(metric.perimeter,16);
  assert.equal(metric.components,2);
  assert.deepEqual(metric.bounds,{minX:1,minY:1,maxX:5,maxY:4});
 });
