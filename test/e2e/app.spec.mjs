@@ -35,6 +35,8 @@ test('a saved project restores its source image, generated template and settings
  await expect(page.locator('#imageInfo')).toContainText('demo');
  await page.locator('#canvasSize').selectOption('30x40');
  await page.locator('#fitMode').selectOption('contain');
+ await page.locator('#maxWidthMm').fill('75');
+ await page.locator('#maxHeightMm').fill('90');
  await page.locator('#generate').click();
  await expect(page.locator('#downloadPdf')).toBeEnabled({timeout:60000});
  await page.locator('#saveProject').click();
@@ -52,6 +54,8 @@ test('a saved project restores its source image, generated template and settings
  await expect(page.locator('#downloadPdf')).toBeEnabled();
  await expect(page.locator('#canvasSize')).toHaveValue('30x40');
  await expect(page.locator('#fitMode')).toHaveValue('contain');
+ await expect(page.locator('#maxWidthMm')).toHaveValue('75');
+ await expect(page.locator('#maxHeightMm')).toHaveValue('90');
  await item.locator('button[data-delete]').click();
  await expect(pageErrors).toEqual([]);
  await expect(page.locator('.project-item').filter({hasText:title})).toHaveCount(0);
