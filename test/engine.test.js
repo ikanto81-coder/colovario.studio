@@ -265,7 +265,7 @@ test('PDF export respects a manual label position instead of silently relocating
 test('PDF label font size matches the high-resolution PNG physical font size',()=>{
  const w=120,h=100,labels=new Uint8Array(w*h);
  for(let y=30;y<33;y++)for(let x=30;x<34;x++)labels[y*w+x]=1;
- const regions=E.components(labels,w,h);
+ const regions=E.components(labels,w,h).filter(region=>region.color===1);
  const canvasFonts=[];
  const ctx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},measureText(){return {width:4}},set fillStyle(v){},set strokeStyle(v){},set lineWidth(v){},set textAlign(v){},set textBaseline(v){},set font(v){canvasFonts.push(v)}};
  const canvas={getContext(){return ctx}};
