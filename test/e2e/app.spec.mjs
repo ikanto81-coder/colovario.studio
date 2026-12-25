@@ -7,11 +7,12 @@ test('demo generates an editable template and exports a vector PDF',async({page}
  await page.locator('#generate').click();
  await expect(page.locator('#downloadPdf')).toBeEnabled({timeout:60000});
  await expect(page.locator('#palette .swatch').first()).toBeVisible();
- await page.locator('#preview').click({position:{x:100,y:100}});
+ const canvasBox=await page.locator('#preview').boundingBox();
+ await page.mouse.click(canvasBox.x+canvasBox.width/2,canvasBox.y+canvasBox.height/2);
  await expect(page.locator('#selectionInfo')).toContainText('Bölge');
  await page.locator('#paintMode').click();
  await expect(page.locator('#paintMode')).toHaveClass(/active/);
- await page.locator('#preview').click({position:{x:120,y:120}});
+ await page.locator('#preview').click({position:{x:Math.max(5,canvasBox.width/2+10),y:Math.max(5,canvasBox.height/2+10)}});
  await expect(page.locator('#undo')).toBeEnabled();
  await page.locator('#undo').click();
  const downloadPromise=page.waitForEvent('download');
@@ -22,14 +23,18 @@ test('demo generates an editable template and exports a vector PDF',async({page}
 });
 
 test('a saved project restores its downscaled source image and settings',async({page})=>{
+ const pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));
  const title='E2E project '+Date.now();
  await page.goto('/');
  await page.locator('#demo').click();
+ await expect(page.locator('#imageInfo')).toContainText('demo');
  await page.locator('#canvasSize').selectOption('30x40');
  await page.locator('#fitMode').selectOption('contain');
  await page.locator('#saveProject').click();
+ await expect(page.locator('#projectDialog')).toBeVisible();
  await page.locator('#projectTitle').fill(title);
  await page.locator('#projectDialog button[value="save"]').click();
+ await expect(page.locator('#projectDialog')).toBeHidden();
  await expect(page.locator('#projects')).toContainText(title);
  const item=page.locator('.project-item').filter({hasText:title});
  await expect(item).toContainText('görsel kayıtlı');
@@ -39,6 +44,7 @@ test('a saved project restores its downscaled source image and settings',async({
  await expect(page.locator('#canvasSize')).toHaveValue('30x40');
  await expect(page.locator('#fitMode')).toHaveValue('contain');
  await item.locator('button[data-delete]').click();
+ await expect(pageErrors).toEqual([]);
  await expect(page.locator('.project-item').filter({hasText:title})).toHaveCount(0);
 });
 
