@@ -13,6 +13,8 @@
 </div>
 <div class="field"><label for="colorCount">Renk sayısı <output id="colorValue">12</output></label><input id="colorCount" type="range" min="4" max="30" step="1" value="12"></div>
 <div class="field"><label for="minArea">Minimum boyanabilir bölge <output id="areaValue">3 mm²</output></label><input id="minArea" type="range" min="1" max="25" step="1" value="3"><small>Bu eşik fiziksel tuval yoğunluğundan piksel alanına dönüştürülür.</small></div>
+<div class="field"><label for="maxWidthMm">Maksimum bölge genişliği (mm)</label><input id="maxWidthMm" type="number" min="0" max="600" step="1" value="0"><small>0: sınır uygulanmaz. Aşan bölgeler fırça ile bölünebilir.</small></div>
+<div class="field"><label for="maxHeightMm">Maksimum bölge yüksekliği (mm)</label><input id="maxHeightMm" type="number" min="0" max="800" step="1" value="0"><small>0: sınır uygulanmaz. Aşan bölgeler fırça ile bölünebilir.</small></div>
 <div class="field"><label for="lineWidth">Şablon çizgi kalınlığı</label><select id="lineWidth"><option value="0.12">İnce</option><option value="0.18" selected>Standart</option><option value="0.25">Kalın</option></select></div>
 <div class="button-row"><button class="primary" id="generate" type="button">Şablon oluştur</button></div><div id="message" class="notice" role="status" aria-live="polite">Başlamak için fotoğraf yükleyin veya örnek görseli seçin.</div>
 <div class="divider"></div><div class="section-title">Kayıtlı projeler</div><div id="projects" class="project-list"><div class="hint">Projeleri görmek için “Projelerim” düğmesine basın. Sunucu bağlantısı yoksa yerel işlem devam eder.</div></div>
