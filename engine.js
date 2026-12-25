@@ -64,7 +64,7 @@ function components(labels,w,h,options={}){
 function smoothRegionBoundaries(labels,w,h,passes=1){
  if(!labels||labels.length!==w*h)throw new Error('Bölge verisi ve ölçüler eşleşmiyor.');
  let current=labels;
- const rounds=clamp(Math.floor(passes),0,3);
+ const rounds=clamp(Math.floor(passes),0,1);
  for(let pass=0;pass<rounds;pass++){
   const next=current.slice();
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
@@ -81,7 +81,7 @@ function smoothRegionBoundaries(labels,w,h,passes=1){
    if(candidate>=0){
     const sameNeighbors=neighbors.filter(q=>current[q]===color);
     const originalSameNeighbors=neighbors.filter(q=>labels[q]===color).length;
-    if(sameNeighbors.length<=3&&originalSameNeighbors>0)continue;
+    if(sameNeighbors.length<=2&&originalSameNeighbors>0)continue;
     let hasLocalBlock=false;
     for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){
      const bx=x+dx,by=y+dy;
