@@ -286,6 +286,8 @@ function renderTemplate(canvas,labels,w,h,palette,regions,minFont=7,lineWidthMm=
 
 function buildPrintPdf(labels,w,h,regions,canvasWidthCm,canvasHeightCm,lineWidthMm=.18,labelPositions={}){
  if(!labels||labels.length!==w*h)throw new Error('PDF için etiket verisi ve ölçüler eşleşmiyor.');
+ if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Number.isFinite(Number(canvasWidthCm))||!Number.isFinite(Number(canvasHeightCm))||Number(canvasWidthCm)<=0||Number(canvasHeightCm)<=0)throw new Error('PDF fiziksel ölçüleri geçersiz.');
+ if(!Number.isFinite(Number(lineWidthMm))||Number(lineWidthMm)<0)throw new Error('PDF çizgi kalınlığı geçersiz.');
  const pageW=Number(canvasWidthCm)*72/2.54,pageH=Number(canvasHeightCm)*72/2.54,px=pageW/w,py=pageH/h,renderScale=Math.max(1,Math.min(5,Math.floor(4000/Math.max(w,h)),Math.floor(Math.sqrt(16000000/(w*h))))),fmt=v=>Number(v.toFixed(3));
  const commands=['q',`0.16 0.16 0.16 RG`,`${fmt(Math.max(.1,Number(lineWidthMm)*72/25.4))} w`];
  for(let x=0;x<w-1;x++){
